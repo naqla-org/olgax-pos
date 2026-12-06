@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { updateSettings } from "@/app/actions/settings-actions";
 import { setLocale } from "@/app/actions/locale-actions";
@@ -20,13 +21,10 @@ const settingsSchema = z.object({
   taxName: z.string().min(1),
   receiptFooter: z.string().max(500),
   language: z.string().min(2).max(10),
-  // Loyalty
   loyaltyEnabled: z.boolean().optional(),
   loyaltyEarnRate: z.number().min(0),
   loyaltyRedeemValue: z.number().min(1),
-  // Inventory
   lowStockThreshold: z.number().int().min(0),
-  // Storage
   storageProvider: z.string().default("local"),
   storageRegion: z.string().default(""),
   storageBucket: z.string().default(""),
@@ -36,9 +34,6 @@ const settingsSchema = z.object({
   storagePublicUrl: z.string().default(""),
 });
 
-// Explicitly type the form values to work around Zod v4 + react-hook-form type inference
-// (Zod v4 .default() and .optional() produce input types of T | undefined, which
-//  react-hook-form's Resolver generic rejects — so we define the shape manually)
 type SettingsFormValues = {
   name: string;
   logoUrl: string;
@@ -79,7 +74,6 @@ interface Props {
     loyaltyEarnRate: { toString(): string };
     loyaltyRedeemValue: { toString(): string };
     lowStockThreshold: number;
-    // Storage
     storageProvider: string;
     storageRegion: string | null;
     storageBucket: string | null;
@@ -91,6 +85,8 @@ interface Props {
 }
 
 export function SettingsForm({ settings }: Props) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const router = useRouter();
   const {
     register,
@@ -115,7 +111,6 @@ export function SettingsForm({ settings }: Props) {
       loyaltyEarnRate: parseFloat(settings.loyaltyEarnRate.toString()),
       loyaltyRedeemValue: parseFloat(settings.loyaltyRedeemValue.toString()),
       lowStockThreshold: settings.lowStockThreshold,
-      // Storage — secret key intentionally never pre-filled (security)
       storageProvider: settings.storageProvider,
       storageRegion: settings.storageRegion ?? "",
       storageBucket: settings.storageBucket ?? "",
@@ -135,12 +130,11 @@ export function SettingsForm({ settings }: Props) {
     fd.set("loyaltyEnabled", values.loyaltyEnabled ? "true" : "false");
     try {
       await updateSettings(fd);
-      // Update locale cookie when language changes
       await setLocale(values.language);
-      toast.success("Settings saved successfully");
+      toast.success(t("save_success"));
       router.refresh();
     } catch {
-      toast.error("Failed to save settings. Please try again.");
+      toast.error(t("save_failed"));
     }
   }
 
@@ -173,44 +167,44 @@ export function SettingsForm({ settings }: Props) {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       {/* Business */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Business</h2>
-        {field("Business Name *", "name", { placeholder: "My Store" })}
-        {field("Logo URL", "logoUrl", { type: "url", placeholder: "https://…" })}
+        <h2 className="text-base font-semibold border-b pb-2">{t("business")}</h2>
+        {field(t("business_name"), "name", { placeholder: "My Store" })}
+        {field(t("logo_url"), "logoUrl", { type: "url", placeholder: "https://…" })}
       </section>
 
       {/* Appearance */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Appearance</h2>
+        <h2 className="text-base font-semibold border-b pb-2">{t("appearance")}</h2>
         <div className="grid grid-cols-2 gap-4">
-          {field("Primary Color", "primaryColor", { type: "color" })}
-          {field("Accent Color", "accentColor", { type: "color" })}
+          {field(t("primary_color"), "primaryColor", { type: "color" })}
+          {field(t("accent_color"), "accentColor", { type: "color" })}
         </div>
       </section>
 
       {/* Currency & Tax */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Currency & Tax</h2>
+        <h2 className="text-base font-semibold border-b pb-2">{t("currency_tax")}</h2>
         <div className="grid grid-cols-2 gap-4">
-          {field("Currency Symbol", "currency", { placeholder: "$" })}
-          {field("Decimal Places", "currencyDecimals", { type: "number", min: "0", max: "4" })}
+          {field(t("currency_symbol"), "currency", { placeholder: "$" })}
+          {field(t("decimal_places"), "currencyDecimals", { type: "number", min: "0", max: "4" })}
         </div>
         <div className="grid grid-cols-2 gap-4">
-          {field("Tax Rate (%)", "taxRate", { type: "number", step: "0.01", min: "0", max: "100" })}
-          {field("Tax Name", "taxName", { placeholder: "VAT" })}
+          {field(t("tax_rate"), "taxRate", { type: "number", step: "0.01", min: "0", max: "100" })}
+          {field(t("tax_name"), "taxName", { placeholder: "VAT" })}
         </div>
       </section>
 
       {/* Receipt */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Receipt</h2>
-        {field("Footer Text", "receiptFooter", { placeholder: "Thank you!" })}
+        <h2 className="text-base font-semibold border-b pb-2">{t("receipt")}</h2>
+        {field(t("footer_text"), "receiptFooter", { placeholder: t("footer_placeholder") })}
       </section>
 
       {/* Language */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Language</h2>
+        <h2 className="text-base font-semibold border-b pb-2">{t("language")}</h2>
         <div className="space-y-1.5">
-          <label className="text-sm font-medium">Language</label>
+          <label className="text-sm font-medium">{t("language")}</label>
           <select
             {...register("language")}
             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
@@ -235,11 +229,11 @@ export function SettingsForm({ settings }: Props) {
 
       {/* Loyalty */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Loyalty Program</h2>
+        <h2 className="text-base font-semibold border-b pb-2">{t("loyalty")}</h2>
         <div className="flex items-center justify-between rounded-lg border p-4">
           <div>
-            <p className="text-sm font-medium">Enable Loyalty Points</p>
-            <p className="text-xs text-muted-foreground">Let customers earn and redeem points on purchases</p>
+            <p className="text-sm font-medium">{t("enable_loyalty")}</p>
+            <p className="text-xs text-muted-foreground">{t("enable_loyalty_desc")}</p>
           </div>
           <input
             type="checkbox"
@@ -248,30 +242,29 @@ export function SettingsForm({ settings }: Props) {
           />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          {field(`Earn Rate (pts per ${currencySymbol}1)`, "loyaltyEarnRate", { type: "number", step: "0.01", min: "0", placeholder: "1" })}
-          {field(`Redeem Rate (pts per ${currencySymbol}1 off)`, "loyaltyRedeemValue", { type: "number", step: "1", min: "1", placeholder: "100" })}
+          {field(t("earn_rate", { symbol: currencySymbol }), "loyaltyEarnRate", { type: "number", step: "0.01", min: "0", placeholder: "1" })}
+          {field(t("redeem_rate", { symbol: currencySymbol }), "loyaltyRedeemValue", { type: "number", step: "1", min: "1", placeholder: "100" })}
         </div>
         <p className="text-xs text-muted-foreground">
-          Example: Earn Rate = 1, Redeem Rate = 100 → customer earns 1 pt per {currencySymbol}1 spent, and 100 pts = {currencySymbol}1 discount.
+          {t("loyalty_example", { symbol: currencySymbol })}
         </p>
       </section>
 
       {/* Inventory */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Inventory</h2>
-        {field("Low Stock Threshold (default)", "lowStockThreshold", { type: "number", min: "0", step: "1", placeholder: "5" })}
-        <p className="text-xs text-muted-foreground">Products with stock at or below this level will show low-stock alerts.</p>
+        <h2 className="text-base font-semibold border-b pb-2">{t("inventory")}</h2>
+        {field(t("low_stock_threshold"), "lowStockThreshold", { type: "number", min: "0", step: "1", placeholder: "5" })}
+        <p className="text-xs text-muted-foreground">{t("low_stock_desc")}</p>
 
-        {/* Low-stock email alert — placeholder UI, actual emails ship in v0.3 */}
         <div className="rounded-lg border border-dashed p-4 space-y-3 opacity-80">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-sm font-medium">Low-Stock Email Alerts</h3>
+            <h3 className="text-sm font-medium">{t("low_stock_alerts")}</h3>
             <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">
-              Coming in v0.3
+              {t("coming_v03")}
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Receive an email when a product’s stock drops to or below the threshold above.
+            {t("low_stock_alerts_desc")}
           </p>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
             <input
@@ -282,7 +275,7 @@ export function SettingsForm({ settings }: Props) {
             />
             <label className="flex items-center gap-2 cursor-not-allowed opacity-60 shrink-0">
               <input type="checkbox" disabled className="accent-primary" />
-              <span className="text-sm">Enabled</span>
+              <span className="text-sm">{tc("enabled")}</span>
             </label>
           </div>
         </div>
@@ -290,39 +283,35 @@ export function SettingsForm({ settings }: Props) {
 
       {/* Image Storage */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">Image Storage</h2>
+        <h2 className="text-base font-semibold border-b pb-2">{t("image_storage")}</h2>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium">Storage Provider</label>
+          <label className="text-sm font-medium">{t("storage_provider")}</label>
           <select
             {...register("storageProvider")}
             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
-            <option value="local">Local (public/uploads/) — self-hosted only</option>
+            <option value="local">{t("storage_local")}</option>
             <option value="vercel_blob">Vercel Blob</option>
             <option value="cloudflare_r2">Cloudflare R2</option>
             <option value="s3">AWS S3</option>
           </select>
           <p className="text-xs text-muted-foreground">
-            Where product images are stored after upload.
+            {t("storage_provider_desc")}
           </p>
         </div>
 
         {storageProvider === "local" && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 p-4 text-sm text-amber-800 dark:text-amber-300">
-            Files are saved to <code className="font-mono bg-amber-100 dark:bg-amber-900 px-1 rounded">public/uploads/</code> on your server.
-            This does <strong>not</strong> work on serverless platforms like Vercel — choose a cloud provider instead.
+            {t("storage_local_note")}
           </div>
         )}
 
         {storageProvider === "vercel_blob" && (
           <div className="rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-4 space-y-2 text-sm">
-            <p className="font-medium text-blue-800 dark:text-blue-300">Vercel Blob Setup</p>
+            <p className="font-medium text-blue-800 dark:text-blue-300">{t("vercel_blob_setup")}</p>
             <p className="text-muted-foreground">
-              Set the{" "}
-              <code className="font-mono bg-muted px-1 rounded">BLOB_READ_WRITE_TOKEN</code>{" "}
-              environment variable in your Vercel project or <code className="font-mono bg-muted px-1 rounded">.env</code> file.
-              No other configuration is needed.
+              {t("vercel_blob_desc")}
             </p>
           </div>
         )}
@@ -330,37 +319,37 @@ export function SettingsForm({ settings }: Props) {
         {(storageProvider === "cloudflare_r2" || storageProvider === "s3") && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              {field("Bucket Name", "storageBucket", { placeholder: "my-bucket" })}
+              {field(t("bucket_name"), "storageBucket", { placeholder: "my-bucket" })}
               {field(
-                "Region",
+                t("region"),
                 "storageRegion",
                 { placeholder: storageProvider === "cloudflare_r2" ? "auto" : "us-east-1" }
               )}
             </div>
             {storageProvider === "cloudflare_r2" &&
-              field("R2 Endpoint URL", "storageEndpoint", {
+              field(t("r2_endpoint"), "storageEndpoint", {
                 placeholder: "https://<account-id>.r2.cloudflarestorage.com",
               })
             }
-            {field("Access Key ID", "storageAccessKey", { placeholder: "Access key ID", autoComplete: "off" })}
+            {field(t("access_key_id"), "storageAccessKey", { placeholder: t("access_key_id"), autoComplete: "off" })}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Secret Access Key</label>
+              <label className="text-sm font-medium">{t("secret_access_key")}</label>
               <input
                 {...register("storageSecretKey")}
                 type="password"
                 autoComplete="new-password"
-                placeholder={settings.hasStorageSecretKey ? "Leave blank to keep current key" : "Secret access key"}
+                placeholder={settings.hasStorageSecretKey ? t("secret_keep_placeholder") : t("secret_placeholder")}
                 className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
               />
             </div>
-            {field("Public URL (CDN base)", "storagePublicUrl", {
+            {field(t("public_url"), "storagePublicUrl", {
               placeholder: storageProvider === "cloudflare_r2"
                 ? "https://pub-xxx.r2.dev"
                 : "https://cdn.example.com",
               type: "url",
             })}
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              ⚠ Credentials are stored in the database. Use a dedicated IAM / API token with write-only access to this bucket.
+              {t("credentials_warning")}
             </p>
           </div>
         )}
@@ -372,7 +361,7 @@ export function SettingsForm({ settings }: Props) {
           disabled={isSubmitting}
           className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-6 text-sm font-medium transition-colors disabled:opacity-50"
         >
-          {isSubmitting ? "Saving…" : "Save Settings"}
+          {isSubmitting ? t("saving") : t("save")}
         </button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Users } from "lucide-react";
 import { UsersTable } from "./users-table";
 import { CreateUserForm } from "./create-user-form";
@@ -19,6 +20,7 @@ interface UsersClientProps {
 }
 
 export function UsersClient({ initialUsers }: UsersClientProps) {
+  const t = useTranslations("settings");
   const [users, setUsers] = useState<User[]>(initialUsers);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -27,7 +29,6 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
   }
 
   function handleUserUpdated() {
-    // Refresh users list from API
     fetch("/api/users")
       .then((res) => res.json())
       .then((data) => {
@@ -35,13 +36,10 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
           setUsers(data.users);
         }
       })
-      .catch(() => {
-        // Silently fail, user can refresh manually
-      });
+      .catch(() => {});
   }
 
   function handleUserCreated() {
-    // Refresh users list from API
     fetch("/api/users")
       .then((res) => res.json())
       .then((data) => {
@@ -49,9 +47,7 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
           setUsers(data.users);
         }
       })
-      .catch(() => {
-        // Silently fail, user can refresh manually
-      });
+      .catch(() => {});
   }
 
   return (
@@ -59,18 +55,18 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="h-4 w-4" />
-          <span>{users.length} user{users.length !== 1 ? "s" : ""}</span>
+          <span>{t("users_count", { count: users.length })}</span>
         </div>
         <button
           onClick={() => setCreateOpen(true)}
           className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-medium"
         >
-          Add User
+          {t("add_user")}
         </button>
       </div>
 
-      <UsersTable 
-        users={users} 
+      <UsersTable
+        users={users}
         onUserDeleted={handleUserDeleted}
         onUserUpdated={handleUserUpdated}
       />

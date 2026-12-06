@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { useCartStore } from "@/store/cart";
-import { X, History, PackagePlus } from "lucide-react";
+import { X, History } from "lucide-react";
 import { useFormatCurrency } from "@/contexts/settings-context";
 
 interface HeldOrder {
@@ -23,10 +24,12 @@ interface HeldOrdersModalProps {
 }
 
 export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
+  const t = useTranslations("pos");
+  const tc = useTranslations("common");
   const formatCurrency = useFormatCurrency();
   const [orders, setOrders] = useState<HeldOrder[]>([]);
   const [loading, setLoading] = useState(false);
-  const { items, setDiscount, setPaymentMethod, addItem, clearCart } = useCartStore();
+  const { setDiscount, setPaymentMethod, addItem, clearCart } = useCartStore();
 
   async function fetchOrders() {
     setLoading(true);
@@ -36,14 +39,12 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
     setLoading(false);
   }
 
-  // Fetch when modal opens; reset when it closes
   useEffect(() => {
     if (open) {
       fetchOrders();
     } else {
       setOrders([]);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   async function recallOrder(order: HeldOrder) {
@@ -52,7 +53,6 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
     snap.items.forEach((i) => addItem(i));
     setDiscount(snap.discountAmount, snap.discountType);
     setPaymentMethod(snap.paymentMethod);
-    // Delete from server
     await fetch("/api/held-orders", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -76,7 +76,7 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="w-full max-w-md rounded-xl bg-card border shadow-xl">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="font-semibold">Held Orders</h2>
+          <h2 className="font-semibold">{t("held_orders")}</h2>
           <button onClick={onClose} className="rounded p-1 hover:bg-accent transition-colors">
             <X className="h-4 w-4" />
           </button>
@@ -84,12 +84,12 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
 
         <div className="max-h-80 overflow-y-auto p-2">
           {loading && (
-            <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{tc("loading")}</p>
           )}
           {!loading && orders.length === 0 && (
             <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
               <History className="h-6 w-6" />
-              <p className="text-sm">No held orders</p>
+              <p className="text-sm">{t("no_held_orders")}</p>
             </div>
           )}
           {orders.map((order) => {
@@ -105,7 +105,7 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
                     {order.label ?? new Date(order.createdAt).toLocaleTimeString()}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {snap.items.length} item(s) · {formatCurrency(total)}
+                    {t("items_count", { count: snap.items.length })} · {formatCurrency(total)}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -113,13 +113,13 @@ export function HeldOrdersModal({ open, onClose }: HeldOrdersModalProps) {
                     onClick={() => recallOrder(order)}
                     className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                   >
-                    Recall
+                    {t("recall")}
                   </button>
                   <button
                     onClick={() => deleteOrder(order.id)}
                     className="rounded border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                   >
-                    Delete
+                    {tc("delete")}
                   </button>
                 </div>
               </div>

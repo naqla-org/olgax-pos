@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Menu, ShoppingCart, Package, ReceiptText, BarChart3, Settings } from "lucide-react";
 import { AppSidebar } from "./app-sidebar";
 import { SyncStatusBadge } from "./sync-status-badge";
@@ -22,13 +23,15 @@ interface AppShellProps {
 export function AppShell({ user, cssVars, children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const t = useTranslations("nav");
+  const locale = useLocale();
 
   const bottomNav = [
-    { href: "/pos", label: "POS", icon: ShoppingCart, roles: ["ADMIN", "CASHIER"] },
-    { href: "/products", label: "Products", icon: Package, roles: ["ADMIN"] },
-    { href: "/sales", label: "Sales", icon: ReceiptText, roles: ["ADMIN", "CASHIER"] },
-    { href: "/reports", label: "Reports", icon: BarChart3, roles: ["ADMIN"] },
-    { href: "/settings", label: "Settings", icon: Settings, roles: ["ADMIN"] },
+    { href: "/pos", label: t("pos"), icon: ShoppingCart, roles: ["ADMIN", "CASHIER"] },
+    { href: "/products", label: t("products"), icon: Package, roles: ["ADMIN"] },
+    { href: "/sales", label: t("sales"), icon: ReceiptText, roles: ["ADMIN", "CASHIER"] },
+    { href: "/reports", label: t("reports"), icon: BarChart3, roles: ["ADMIN"] },
+    { href: "/settings", label: t("settings"), icon: Settings, roles: ["ADMIN"] },
   ].filter((item) => item.roles.includes(user.role ?? "CASHIER"));
 
   return (
@@ -75,7 +78,7 @@ export function AppShell({ user, cssVars, children }: AppShellProps) {
             />
             <span className="text-sm font-semibold text-white lg:hidden">Olgax POS</span>
             <span className="text-sm font-medium text-muted-foreground hidden lg:block">
-              {new Date().toLocaleDateString("en-US", {
+              {new Date().toLocaleDateString(locale, {
                 weekday: "short",
                 year: "numeric",
                 month: "short",

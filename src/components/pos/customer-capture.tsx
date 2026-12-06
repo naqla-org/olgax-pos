@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { User, UserPlus, X, Search, ChevronDown } from "lucide-react";
 
 export interface CustomerSummary {
@@ -16,6 +17,8 @@ interface CustomerCaptureProps {
 }
 
 export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
+  const t = useTranslations("pos");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CustomerSummary[]>([]);
@@ -68,7 +71,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setCreateError(typeof data.error === "string" ? data.error : "Failed to create");
+        setCreateError(typeof data.error === "string" ? data.error : t("failed_create"));
         return;
       }
       onChange(data.customer);
@@ -89,7 +92,6 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
     setCreateError("");
   }
 
-  /* --- Attached customer chip --- */
   if (value) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
@@ -115,10 +117,9 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
 
   return (
     <div className="relative">
-      {/* Trigger */}
       <button
         onClick={() => setOpen((p) => !p)}
-        aria-label="Attach customer"
+        aria-label={t("attach_customer")}
         className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
           open
             ? "border-primary/40 bg-primary/5 text-primary"
@@ -126,16 +127,14 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
         }`}
       >
         <User className="h-3.5 w-3.5 shrink-0" />
-        <span className="flex-1 text-left">Attach customer (optional)</span>
+        <span className="flex-1 text-start">{t("attach_customer")}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
-      {/* Inline expand panel */}
       {open && (
         <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-border bg-background bg-zinc-50 dark:bg-zinc-950 text-popover-foreground shadow-xl ring-1 ring-border/10">
-          {/* Mode tabs */}
           <div className="flex border-b border-border bg-muted">
             <button
               onClick={() => setMode("search")}
@@ -146,7 +145,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
               }`}
             >
               <Search className="h-3 w-3" />
-              Search
+              {t("search_tab")}
             </button>
             <button
               onClick={() => setMode("create")}
@@ -157,7 +156,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
               }`}
             >
               <UserPlus className="h-3 w-3" />
-              New
+              {t("new_tab")}
             </button>
           </div>
 
@@ -169,21 +168,21 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Name, phone or email..."
+                  placeholder={t("customer_search_placeholder")}
                   className="h-8 w-full rounded-md border bg-background px-3 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <div className="max-h-36 overflow-y-auto space-y-0.5">
                   {loading && (
-                    <p className="py-2 text-center text-[10px] text-muted-foreground">Searching...</p>
+                    <p className="py-2 text-center text-[10px] text-muted-foreground">{t("searching")}</p>
                   )}
                   {!loading && query.trim() && results.length === 0 && (
-                    <p className="py-2 text-center text-[10px] text-muted-foreground">No customers found</p>
+                    <p className="py-2 text-center text-[10px] text-muted-foreground">{t("no_customers_found")}</p>
                   )}
                   {results.map((c) => (
                     <button
                       key={c.id}
                       onClick={() => handleSelect(c)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent"
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-accent"
                     >
                       <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted">
                         <User className="h-3 w-3 text-muted-foreground" />
@@ -205,7 +204,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Name *"
+                  placeholder={t("name_required_placeholder")}
                   className="h-8 w-full rounded-md border bg-background px-3 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                 />
@@ -213,7 +212,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
                   type="tel"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="Phone (optional)"
+                  placeholder={t("phone_optional_placeholder")}
                   className="h-8 w-full rounded-md border bg-background px-3 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   onKeyDown={(e) => e.key === "Enter" && handleCreate()}
                 />
@@ -225,7 +224,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
                   disabled={!newName.trim() || creating}
                   className="h-8 w-full rounded-md bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {creating ? "Creating..." : "Create & attach"}
+                  {creating ? t("creating") : t("create_attach")}
                 </button>
               </>
             )}
@@ -236,7 +235,7 @@ export function CustomerCapture({ value, onChange }: CustomerCaptureProps) {
               onClick={handleClose}
               className="w-full text-[10px] text-muted-foreground transition-colors hover:text-foreground"
             >
-              Cancel
+              {tc("cancel")}
             </button>
           </div>
         </div>

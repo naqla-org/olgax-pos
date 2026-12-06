@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { allocateTax } from "@/lib/tax";
@@ -35,11 +35,13 @@ interface SalesTableProps {
 export function SalesTable({ sales }: SalesTableProps) {
   const t = useTranslations("sales");
   const tr = useTranslations("receipt");
+  const tp = useTranslations("pos");
+  const locale = useLocale();
   const formatCurrency = useFormatCurrency();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<Sale | null>(null);
 
-  const saleDateFormatter = new Intl.DateTimeFormat("en-US", {
+  const saleDateFormatter = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
     day: "2-digit",
@@ -47,6 +49,12 @@ export function SalesTable({ sales }: SalesTableProps) {
     minute: "2-digit",
     timeZone: "UTC",
   });
+
+  const paymentLabel = (m: string) =>
+    m === "CASH" ? tp("cash") : m === "CARD" ? tp("card") : m === "OTHER" ? tp("other") : m;
+
+  const statusLabel = (s: string) =>
+    s === "COMPLETED" ? t("status_completed") : s === "VOIDED" ? t("status_voided") : s;
 
   if (sales.length === 0) {
     return (
@@ -62,12 +70,12 @@ export function SalesTable({ sales }: SalesTableProps) {
       <table className="w-full">
         <thead className="border-b bg-muted/50">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">{t("date")}</th>
-            <th className="px-4 py-3 text-left font-medium">{t("cashier")}</th>
-            <th className="px-4 py-3 text-left font-medium">{t("payment")}</th>
-            <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-            <th className="px-4 py-3 text-right font-medium">{t("total")}</th>
-            <th className="px-4 py-3 text-right font-medium">{t("tax")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("date")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("cashier")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("payment")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+            <th className="px-4 py-3 text-end font-medium">{t("total")}</th>
+            <th className="px-4 py-3 text-end font-medium">{t("tax")}</th>
             <th className="px-4 py-3 text-center font-medium">{t("actions")}</th>
           </tr>
         </thead>
@@ -86,7 +94,7 @@ export function SalesTable({ sales }: SalesTableProps) {
                   {saleDateFormatter.format(new Date(sale.createdAt))}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{sale.user?.name ?? "—"}</td>
-                <td className="px-4 py-3">{sale.paymentMethod}</td>
+                <td className="px-4 py-3">{paymentLabel(sale.paymentMethod)}</td>
                 <td className="px-4 py-3">
                   <span
                     className={
@@ -95,13 +103,13 @@ export function SalesTable({ sales }: SalesTableProps) {
                         : "text-green-600"
                     }
                   >
-                    {sale.status}
+                    {statusLabel(sale.status)}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right font-medium">
+                <td className="px-4 py-3 text-end font-medium">
                   {formatCurrency(parseFloat(sale.total.toString()))}
                 </td>
-                <td className="px-4 py-3 text-right text-muted-foreground">
+                <td className="px-4 py-3 text-end text-muted-foreground">
                   {formatCurrency(parseFloat(sale.taxAmount.toString()))}
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -110,7 +118,7 @@ export function SalesTable({ sales }: SalesTableProps) {
                       <button
                         onClick={() => setRefunding(sale)}
                         className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-                        title="Issue Refund"
+                        title={t("issue_refund")}
                       >
                         <RotateCcw className="h-3 w-3" /> {t("refund")}
                       </button>

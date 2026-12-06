@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { X, RotateCcw } from "lucide-react";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { RefundReceiptModal } from "@/components/receipt/refund-receipt-modal";
@@ -31,6 +32,8 @@ interface RefundModalProps {
 }
 
 export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: RefundModalProps) {
+  const t = useTranslations("sales");
+  const tc = useTranslations("common");
   const formatCurrency = useFormatCurrency();
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(items.map((i) => i.id)));
@@ -52,7 +55,6 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
     (sum, i) => sum + parseFloat(i.price.toString()) * (qtys[i.id] ?? i.quantity),
     0
   );
-  // Tax on the refunded items: the sale's tax split by item value, as the report does
   const refundTax = refundTotal * taxShare(saleTax, items.map((i) => parseFloat(i.total.toString())));
 
   function toggleItem(id: string) {
@@ -65,7 +67,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (selectedItems.length === 0) { setError("Select at least one item to refund"); return; }
+    if (selectedItems.length === 0) { setError(t("select_one_error")); return; }
     setSaving(true);
     setError(null);
     try {
@@ -82,8 +84,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
         body: JSON.stringify({ reason: reason || undefined, restoreStock, items: refundItems }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.error ?? "Refund failed");
-      // Save data for receipt before clearing state
+      if (!res.ok) throw new Error(d.error ?? t("refund_failed"));
       const receiptItems = selectedItems.map((i) => ({
         name: i.name,
         quantity: qtys[i.id] ?? i.quantity,
@@ -92,13 +93,12 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
       }));
       setCommittedItems(receiptItems);
       setCommittedTotal(refundTotal);
-      // Use the tax the server saved, so the receipt matches the refund record
       setCommittedTax(parseFloat(d.refund.taxAmount));
       setCommittedReason(reason);
       router.refresh();
       setShowReceipt(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Refund failed");
+      setError(err instanceof Error ? err.message : t("refund_failed"));
     } finally {
       setSaving(false);
     }
@@ -122,8 +122,8 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
           <div className="flex items-center gap-2">
             <RotateCcw className="h-4 w-4 text-muted-foreground" />
             <div>
-              <h2 className="font-semibold">Issue Refund</h2>
-              <p className="text-xs text-muted-foreground">Sale total: {formatCurrency(saleTotal)}</p>
+              <h2 className="font-semibold">{t("issue_refund")}</h2>
+              <p className="text-xs text-muted-foreground">{t("sale_total")} {formatCurrency(saleTotal)}</p>
             </div>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
@@ -139,7 +139,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
           {/* Items selection */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">Items to Refund</label>
+              <label className="text-sm font-medium">{t("items_to_refund")}</label>
               <button
                 type="button"
                 className="text-xs text-muted-foreground hover:text-primary"
@@ -149,7 +149,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
                     : setSelected(new Set(items.map((i) => i.id)))
                 }
               >
-                {selected.size === items.length ? "Deselect all" : "Select all"}
+                {selected.size === items.length ? t("deselect_all") : t("select_all")}
               </button>
             </div>
             <div className="rounded-lg border divide-y max-h-56 overflow-y-auto">
@@ -178,7 +178,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
                       className="w-14 rounded border px-2 py-1 text-xs text-center bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                       disabled={!selected.has(item.id)}
                     />
-                    <span className="text-xs text-muted-foreground w-14 text-right">
+                    <span className="text-xs text-muted-foreground w-14 text-end">
                       {formatCurrency(parseFloat(item.price.toString()) * (qtys[item.id] ?? item.quantity))}
                     </span>
                   </div>
@@ -190,26 +190,26 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
           {/* Refund total */}
           <div className="space-y-1 rounded-lg bg-muted/50 px-4 py-2.5">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Subtotal</span>
+              <span>{t("subtotal")}</span>
               <span>{formatCurrency(refundTotal)}</span>
             </div>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Tax</span>
+              <span>{t("tax")}</span>
               <span>{formatCurrency(refundTax)}</span>
             </div>
             <div className="flex items-center justify-between pt-1">
-              <span className="text-sm font-medium">Refund Amount</span>
+              <span className="text-sm font-medium">{t("refund_amount")}</span>
               <span className="text-lg font-bold text-destructive">{formatCurrency(refundTotal + refundTax)}</span>
             </div>
           </div>
 
           {/* Reason */}
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium">Reason <span className="text-muted-foreground font-normal">(optional)</span></label>
+            <label className="block text-sm font-medium">{t("reason")} <span className="text-muted-foreground font-normal">{t("optional")}</span></label>
             <input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Customer returned item"
+              placeholder={t("reason_placeholder")}
               className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -222,7 +222,7 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
               onChange={(e) => setRestoreStock(e.target.checked)}
               className="h-4 w-4 accent-primary"
             />
-            <span className="text-sm">Restore stock for returned items</span>
+            <span className="text-sm">{t("restore_stock")}</span>
           </label>
 
           <div className="flex gap-3 pt-1">
@@ -231,14 +231,14 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
               onClick={onClose}
               className="flex-1 rounded-lg border px-4 py-2 text-sm hover:bg-accent transition-colors"
             >
-              Cancel
+              {tc("cancel")}
             </button>
             <button
               type="submit"
               disabled={saving || selectedItems.length === 0}
               className="flex-1 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60 transition-colors"
             >
-              {saving ? "Processing…" : `Refund ${formatCurrency(refundTotal + refundTax)}`}
+              {saving ? t("processing") : t("refund_btn", { amount: formatCurrency(refundTotal + refundTax) })}
             </button>
           </div>
         </form>

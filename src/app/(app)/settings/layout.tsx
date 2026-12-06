@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/auth-client";
 
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const t = useTranslations("settings");
   const isAdmin = session?.user?.role === "ADMIN";
 
   const tabs = [
-    { label: "General", href: "/settings", id: "general", adminOnly: true },
-    { label: "Users", href: "/settings/users", id: "users", adminOnly: true },
-    { label: "Profile", href: "/settings/profile", id: "profile", adminOnly: false },
+    { label: t("tab_general"), href: "/settings", id: "general", adminOnly: true },
+    { label: t("tab_users"), href: "/settings/users", id: "users", adminOnly: true },
+    { label: t("tab_profile"), href: "/settings/profile", id: "profile", adminOnly: false },
   ];
 
   const visibleTabs = tabs.filter((tab) => !tab.adminOnly || isAdmin);

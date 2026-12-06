@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useDeviceSettings } from "@/hooks/use-device-settings";
 import { printReceipt } from "@/lib/thermal-print";
 
@@ -22,31 +23,36 @@ const DEMO_RECEIPT = {
 };
 
 export function DeviceSettingsForm() {
+  const t = useTranslations("settings");
+  const tp = useTranslations("pos");
   const [settings, update] = useDeviceSettings();
+
+  const methodLabel = (m: "CASH" | "CARD" | "OTHER") =>
+    m === "CASH" ? tp("cash") : m === "CARD" ? tp("card") : tp("other");
 
   async function handleTestPrint() {
     if (settings.printerType === "none") {
-      alert("Printer is disabled. Select Serial or USB to test.");
+      alert(t("printer_disabled_alert"));
       return;
     }
     const result = await printReceipt(DEMO_RECEIPT);
     if (!result.ok) {
-      alert(`Print failed: ${result.error}`);
+      alert(t("print_failed", { error: result.error ?? "" }));
     }
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold mb-1">Device Preferences</h2>
+        <h2 className="text-base font-semibold mb-1">{t("device_prefs")}</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          Stored locally in this browser — not synced across devices.
+          {t("device_prefs_desc")}
         </p>
       </div>
 
       {/* Default Payment Method */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">Default Payment Method</label>
+        <label className="text-sm font-medium">{t("default_payment")}</label>
         <div className="flex gap-2">
           {(["CASH", "CARD", "OTHER"] as const).map((method) => (
             <button
@@ -58,7 +64,7 @@ export function DeviceSettingsForm() {
                   : "flex-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
               }
             >
-              {method}
+              {methodLabel(method)}
             </button>
           ))}
         </div>
@@ -67,8 +73,8 @@ export function DeviceSettingsForm() {
       {/* Sound on sale */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium">Sound on Sale Complete</p>
-          <p className="text-xs text-muted-foreground">Play a beep after each successful transaction</p>
+          <p className="text-sm font-medium">{t("sound_on_sale")}</p>
+          <p className="text-xs text-muted-foreground">{t("sound_on_sale_desc")}</p>
         </div>
         <button
           role="switch"
@@ -80,7 +86,7 @@ export function DeviceSettingsForm() {
         >
           <span
             className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              settings.soundOnSale ? "translate-x-5" : "translate-x-0.5"
+              settings.soundOnSale ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0.5 rtl:-translate-x-0.5"
             }`}
           />
         </button>
@@ -89,8 +95,8 @@ export function DeviceSettingsForm() {
       {/* Scanner beep */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium">Scanner Error Beep</p>
-          <p className="text-xs text-muted-foreground">Play a low beep when a barcode is not found</p>
+          <p className="text-sm font-medium">{t("scanner_beep")}</p>
+          <p className="text-xs text-muted-foreground">{t("scanner_beep_desc")}</p>
         </div>
         <button
           role="switch"
@@ -102,7 +108,7 @@ export function DeviceSettingsForm() {
         >
           <span
             className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-              settings.scannerBeepEnabled ? "translate-x-5" : "translate-x-0.5"
+              settings.scannerBeepEnabled ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0.5 rtl:-translate-x-0.5"
             }`}
           />
         </button>
@@ -111,9 +117,9 @@ export function DeviceSettingsForm() {
       {/* Printer type */}
       <div className="space-y-3">
         <div>
-          <p className="text-sm font-medium">Thermal Printer Connection</p>
+          <p className="text-sm font-medium">{t("printer_connection")}</p>
           <p className="text-xs text-muted-foreground">
-            How this device connects to the receipt printer (Chrome / Edge only)
+            {t("printer_connection_desc")}
           </p>
         </div>
         <div className="flex gap-2">
@@ -121,7 +127,7 @@ export function DeviceSettingsForm() {
             [
               { value: "serial", label: "USB Serial" },
               { value: "usb", label: "WebUSB" },
-              { value: "none", label: "Disabled" },
+              { value: "none", label: t("printer_disabled") },
             ] as const
           ).map(({ value, label }) => (
             <button
@@ -142,7 +148,7 @@ export function DeviceSettingsForm() {
           disabled={settings.printerType === "none"}
           className="w-full rounded-md border border-dashed py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Test Print (sends a 1-item receipt)
+          {t("test_print")}
         </button>
       </div>
     </div>

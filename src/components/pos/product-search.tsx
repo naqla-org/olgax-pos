@@ -37,13 +37,13 @@ export function ProductSearch() {
     async function loadGrid() {
       setGridLoading(true);
       try {
-        const res = await fetch("/api/products/search?q=&limit=60");
+        const res = await fetch("/api/products/search?q=&limit=60", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           setAllProducts(data);
         }
       } catch {
-        // ignore â€” grid is optional
+        // ignore — grid is optional
       } finally {
         setGridLoading(false);
       }
@@ -63,7 +63,9 @@ export function ProductSearch() {
         const data = await searchProductsOffline(q);
         setResults(data);
       } else {
-        const res = await fetch(`/api/products/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/products/search?q=${encodeURIComponent(q)}`, {
+          cache: "no-store",
+        });
         const data = await res.json();
         setResults(data);
       }
@@ -77,14 +79,22 @@ export function ProductSearch() {
   // Show toast when barcode scan returns no result
   const prevResultsRef = useRef<ProductResult[]>([]);
   useEffect(() => {
-    const isBarcodeLike = /^[A-Za-z0-9]{6,20}$/.test(query.trim()) && results.length === 0 && prevResultsRef.current !== results && !loading && query.trim().length > 0;
+    const isBarcodeLike =
+      /^[A-Za-z0-9]{6,20}$/.test(query.trim()) &&
+      results.length === 0 &&
+      prevResultsRef.current !== results &&
+      !loading &&
+      query.trim().length > 0;
     if (isBarcodeLike) {
-      toast.error(`Product not found: "${query.trim()}"`, { id: "barcode-not-found", duration: 3000 });
+      toast.error(`${t("product_not_found")}: "${query.trim()}"`, {
+        id: "barcode-not-found",
+        duration: 3000,
+      });
       const deviceSettings = getDeviceSettings();
       if (deviceSettings.scannerBeepEnabled) playErrorBeep();
     }
     prevResultsRef.current = results;
-  }, [results, query, loading]);
+  }, [results, query, loading, t]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;
@@ -116,7 +126,7 @@ export function ProductSearch() {
     <div className="flex flex-col h-full gap-3">
       {/* Search bar */}
       <div className="relative shrink-0">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <input
           id="pos-search-input"
           type="text"
@@ -133,7 +143,7 @@ export function ProductSearch() {
             }
           }}
           placeholder={t("search_placeholder")}
-          className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-11 w-full rounded-md border pl-9 pr-4 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-11 w-full rounded-md border ps-9 pe-4 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           autoFocus
         />
       </div>
@@ -142,10 +152,10 @@ export function ProductSearch() {
       {showSearchResults && (
         <div className="shrink-0">
           {loading && (
-            <p className="text-xs text-muted-foreground px-1 py-2">Searchingâ€¦</p>
+            <p className="text-xs text-muted-foreground px-1 py-2">{t("searching")}</p>
           )}
           {!loading && results.length === 0 && (
-            <p className="text-xs text-muted-foreground px-1 py-2">No products found</p>
+            <p className="text-xs text-muted-foreground px-1 py-2">{t("no_products_found")}</p>
           )}
           {results.length > 0 && (
             <div className="rounded-md border bg-card divide-y overflow-hidden">
@@ -153,17 +163,31 @@ export function ProductSearch() {
                 <button
                   key={p.id}
                   onClick={() => handleSelect(p)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-accent transition-colors"
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-accent transition-colors"
                 >
-                  <div>
-                    <p className="text-sm font-medium">{p.name}</p>
-                    {p.sku && (
-                      <p className="text-xs text-muted-foreground">SKU: {p.sku}</p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    {p.imageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="h-9 w-9 shrink-0 rounded-md border object-cover"
+                      />
                     )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">{p.name}</p>
+                      {p.sku && (
+                        <p className="text-xs text-muted-foreground">
+                          {t("sku_label")}: {p.sku}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end shrink-0">
                     <p className="text-sm font-semibold">{formatCurrency(p.price)}</p>
-                    <p className="text-xs text-muted-foreground">Stock: {p.stock}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("stock_label")}: {p.stock}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -183,7 +207,7 @@ export function ProductSearch() {
             </div>
           ) : allProducts.length === 0 ? (
             <div className="flex h-40 items-center justify-center text-muted-foreground text-sm">
-              No products yet — add products in the catalog
+              {t("no_products_catalog")}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
@@ -193,7 +217,7 @@ export function ProductSearch() {
                   onClick={() => handleSelect(p)}
                   disabled={p.stock === 0}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-lg border p-3 text-left transition-all min-h-[4.5rem]",
+                    "relative flex flex-col justify-between rounded-lg border p-3 text-start transition-all min-h-[4.5rem]",
                     p.stock === 0
                       ? "opacity-50 cursor-not-allowed bg-muted"
                       : "hover:bg-accent hover:border-primary/30 active:scale-[0.98] cursor-pointer bg-card"
@@ -206,11 +230,12 @@ export function ProductSearch() {
                     <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground mt-0.5" />
                   </div>
                   {p.imageUrl ? (
-                    <div className="flex w-full justify-center">
+                    <div className="mt-1.5 w-full overflow-hidden rounded-md bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={p.imageUrl}
                         alt={p.name}
-                        className="rounded-md object-cover"
+                        className="h-20 w-full object-cover"
                       />
                     </div>
                   ) : null}
@@ -225,7 +250,7 @@ export function ProductSearch() {
                       </span>
                     )}
                     {p.stock === 0 && (
-                      <span className="text-[10px] text-destructive font-medium">Out</span>
+                      <span className="text-[10px] text-destructive font-medium">{t("out")}</span>
                     )}
                   </div>
                 </button>

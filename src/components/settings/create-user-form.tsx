@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -13,6 +14,8 @@ interface CreateUserFormProps {
 }
 
 export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUserFormProps) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -32,7 +35,6 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
 
       if (result.error) {
         if (typeof result.error === "object") {
-          // Field errors from Zod
           setErrors(
             Object.entries(result.error as Record<string, string[]>).reduce(
               (acc, [key, msgs]) => {
@@ -49,12 +51,12 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
         return;
       }
 
-      toast.success(`User ${formData.email} created successfully`);
+      toast.success(t("user_created", { email: formData.email }));
       setFormData({ name: "", email: "", password: "", role: "CASHIER" });
       onOpenChange(false);
       onUserCreated?.();
-    } catch (err) {
-      toast.error("Failed to create user");
+    } catch {
+      toast.error(t("user_create_failed"));
     } finally {
       setLoading(false);
     }
@@ -67,7 +69,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => onOpenChange(false)} />
       <div className="relative w-full max-w-md bg-background rounded-lg shadow-xl border">
         <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h3 className="text-lg font-semibold">Add New User</h3>
+          <h3 className="text-lg font-semibold">{t("add_new_user")}</h3>
           <button
             onClick={() => onOpenChange(false)}
             className="p-1 hover:bg-muted rounded transition-colors"
@@ -78,7 +80,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Name *</label>
+            <label className="text-sm font-medium">{t("name_required")}</label>
             <input
               type="text"
               required
@@ -91,7 +93,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Email *</label>
+            <label className="text-sm font-medium">{t("email_required")}</label>
             <input
               type="email"
               required
@@ -105,7 +107,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
 
           <div className="space-y-1.5">
             <PasswordInput
-              label="Password *"
+              label={t("password_required")}
               required
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -116,14 +118,14 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Role *</label>
+            <label className="text-sm font-medium">{t("role_required")}</label>
             <select
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value as "ADMIN" | "CASHIER" })}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <option value="CASHIER">Cashier</option>
-              <option value="ADMIN">Admin</option>
+              <option value="CASHIER">{t("role_cashier")}</option>
+              <option value="ADMIN">{t("role_admin")}</option>
             </select>
             {errors.role && <p className="text-xs text-destructive">{errors.role}</p>}
           </div>
@@ -134,7 +136,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
               onClick={() => onOpenChange(false)}
               className="flex-1 h-9 rounded-md border border-input hover:bg-muted transition-colors text-sm font-medium"
             >
-              Cancel
+              {tc("cancel")}
             </button>
             <button
               type="submit"
@@ -142,7 +144,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
               className="flex-1 h-9 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="h-3 w-3 animate-spin" />}
-              Create User
+              {t("create_user")}
             </button>
           </div>
         </form>

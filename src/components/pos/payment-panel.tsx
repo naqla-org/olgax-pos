@@ -31,11 +31,8 @@ export interface CompletedSalePayload {
 interface PaymentPanelProps {
   taxRate: number;
   onClear: () => void;
-  /** Called with the authoritative sale record after checkout — triggers receipt */
   onSaleComplete?: (sale: CompletedSalePayload) => void;
-  /** Open the heldâ€‘orders modal */
   onHoldOrders?: () => void;
-  /** Optional customer to attach to the sale */
   customerId?: string | null;
 }
 
@@ -85,7 +82,9 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
   const [showTaxEdit, setShowTaxEdit] = useState(false);
   const [splitInput, setSplitInput] = useState<Record<PaymentMethod, string>>({ CASH: "", CARD: "", OTHER: "" });
 
-  // Loyalty state
+  const methodLabel = (m: PaymentMethod) =>
+    m === "CASH" ? t("cash") : m === "CARD" ? t("card") : t("other");
+
   const [loyaltyInfo, setLoyaltyInfo] = useState<{
     points: number;
     enabled: boolean;
@@ -105,7 +104,6 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       .catch(() => { setLoyaltyInfo(null); });
   }, [customerId, setLoyaltyPointsUsed]);
 
-  // Loyalty discount in dollars
   const loyaltyDiscount = loyaltyInfo && loyaltyPointsUsed > 0
     ? Math.min(loyaltyPointsUsed / loyaltyInfo.redeemValue, loyaltyInfo.maxRedeemDiscount)
     : 0;
@@ -118,7 +116,6 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
   const splitRemaining = Math.max(0, tot - splitPaid);
   const effectiveTaxRate = taxRateOverride !== null ? taxRateOverride : taxRate;
 
-  // Tip as percent of subtotal pre-tip
   const sub = subtotal() - discountValue();
   const activeTipPct = sub > 0 ? Math.round((tipAmount / sub) * 100) : 0;
 
@@ -174,7 +171,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
         body.paymentLines = paymentLines;
       } else {
         if (paymentMethod === "CASH" && amountTendered > 0 && amountTendered + 0.005 < tot) {
-          throw new Error("Amount tendered is less than the total");
+          throw new Error(t("tendered_less_error"));
         }
         body.paymentMethod = paymentMethod;
         if (paymentMethod === "CASH") body.amountTendered = amountTendered || tot;
@@ -190,9 +187,9 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
         const resp = await res.json();
         if (res.status === 409 && resp.code === "PRICE_CHANGED" && Array.isArray(resp.updatedItems)) {
           syncItemPrices(resp.updatedItems);
-          throw new Error("Product prices changed in catalog. Cart updated — please review the new total and confirm payment.");
+          throw new Error(t("price_changed_error"));
         }
-        throw new Error(typeof resp.error === "string" ? resp.error : "Failed to complete sale");
+        throw new Error(typeof resp.error === "string" ? resp.error : t("failed_complete_sale"));
       }
 
       const resp = await res.json();
@@ -205,7 +202,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       }
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(err instanceof Error ? err.message : t("failed_complete_sale"));
     } finally {
       setLoading(false);
     }
@@ -220,7 +217,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cartSnapshot: { items, paymentMethod, amountTendered },
-          label: `Hold ${new Date().toLocaleTimeString()}`,
+          label: `${t("hold_prefix")} ${new Date().toLocaleTimeString()}`,
         }),
       });
       if (res.ok) {
@@ -248,7 +245,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
           className="flex-1 flex items-center justify-center gap-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
         >
           <ClipboardList className="h-3.5 w-3.5" />
-          Recall
+          {t("recall")}
         </button>
       </div>
 
@@ -256,13 +253,13 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       {!isEmpty && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Tip</span>
+            <span className="text-xs font-medium text-muted-foreground">{t("tip")}</span>
             {tipAmount > 0 && (
               <button
                 onClick={() => { setTipAmount(0); setCustomTip(""); }}
                 className="text-xs text-muted-foreground hover:text-destructive"
               >
-                Remove
+                {t("remove")}
               </button>
             )}
           </div>
@@ -286,7 +283,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
               step={0.01}
               value={customTip}
               onChange={(e) => handleCustomTip(e.target.value)}
-              placeholder="Custom"
+              placeholder={t("custom")}
               className="w-20 rounded-md border px-2 py-1.5 text-xs text-center bg-background focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
@@ -297,7 +294,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       {!isEmpty && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Tax</span>
+            <span className="text-xs font-medium text-muted-foreground">{t("tax")}</span>
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                 <input
@@ -313,7 +310,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
                   }}
                   className="h-3 w-3 accent-primary"
                 />
-                Tax Exempt
+                {t("tax_exempt")}
               </label>
               <button
                 onClick={() => setShowTaxEdit((v) => !v)}
@@ -321,14 +318,14 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
               >
                 <Percent className="h-3 w-3" />
                 {taxRateOverride !== null
-                  ? `${(taxRateOverride * 100).toFixed(0)}% (custom)`
-                  : `${(taxRate * 100).toFixed(0)}% (default)`}
+                  ? t("custom_pct", { pct: (taxRateOverride * 100).toFixed(0) })
+                  : t("default_pct", { pct: (taxRate * 100).toFixed(0) })}
               </button>
               {taxRateOverride !== null && (
                 <button
                   onClick={() => { setTaxRate(null); setShowTaxEdit(false); }}
                   className="text-muted-foreground hover:text-destructive"
-                  title="Reset to default"
+                  title={t("reset_default")}
                 >
                   <RotateCcw className="h-3 w-3" />
                 </button>
@@ -348,7 +345,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
                   if (!isNaN(val) && val >= 0 && val <= 100) setTaxRate(val / 100);
                 }}
                 className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="Rate %"
+                placeholder={t("rate_pct")}
               />
               <span className="text-xs text-muted-foreground">%</span>
             </div>
@@ -361,9 +358,11 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-              <Star className="h-3 w-3 text-yellow-500" /> Loyalty Points
+              <Star className="h-3 w-3 text-yellow-500" /> {t("loyalty_points")}
             </span>
-            <span className="text-xs font-semibold">{loyaltyInfo.points} pts available</span>
+            <span className="text-xs font-semibold">
+              {t("pts_available", { points: loyaltyInfo.points })}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -373,7 +372,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
               step={loyaltyInfo.redeemValue}
               value={loyaltyPointsUsed || ""}
               onChange={(e) => setLoyaltyPointsUsed(parseInt(e.target.value) || 0)}
-              placeholder="Points to redeem"
+              placeholder={t("points_to_redeem")}
               className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {loyaltyPointsUsed > 0 && (
@@ -383,7 +382,11 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
             )}
           </div>
           <p className="text-[10px] text-muted-foreground">
-            {loyaltyInfo.earnRate} pt per {formatCurrency(1)} · {loyaltyInfo.redeemValue} pts = {formatCurrency(1)} off
+            {t("loyalty_rate_hint", {
+              earnRate: loyaltyInfo.earnRate,
+              redeemValue: loyaltyInfo.redeemValue,
+              unit: formatCurrency(1),
+            })}
           </p>
         </div>
       )}
@@ -391,14 +394,13 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       {/* Payment method / split toggle */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">Payment</span>
+          <span className="text-xs font-medium text-muted-foreground">{t("payment")}</span>
           <button
             onClick={() => {
               if (splitMode) {
                 clearPaymentLines();
                 setSplitInput({ CASH: "", CARD: "", OTHER: "" });
               } else {
-                // seed the primary method with the remaining total
                 setPaymentLine({ method: paymentMethod, amount: tot });
                 setSplitInput((prev) => ({ ...prev, [paymentMethod]: String(tot.toFixed(2)) }));
               }
@@ -406,21 +408,20 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
           >
             <SplitSquareHorizontal className="h-3.5 w-3.5" />
-            {splitMode ? "Single" : "Split"}
+            {splitMode ? t("single") : t("split")}
           </button>
         </div>
 
         {splitMode ? (
-          /* ---- Split tender ---- */
           <div className="space-y-2">
             {PAYMENT_METHODS.map((method) => {
               const line = paymentLines.find((p) => p.method === method);
               return (
                 <div key={method} className="flex items-center gap-2">
-                  <span className={`w-14 rounded-md border text-center py-1.5 text-xs font-medium ${
+                  <span className={`w-16 rounded-md border text-center py-1.5 text-xs font-medium ${
                     line ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
                   }`}>
-                    {method}
+                    {methodLabel(method)}
                   </span>
                   <input
                     type="number"
@@ -444,17 +445,19 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
             })}
             <div className="flex justify-between text-xs pt-1">
               <span className="text-muted-foreground">
-                Remaining: <span className={splitRemaining > 0 ? "text-destructive font-semibold" : "text-green-600 font-semibold"}>
+                {t("remaining")}{" "}
+                <span className={splitRemaining > 0 ? "text-destructive font-semibold" : "text-green-600 font-semibold"}>
                   {formatCurrency(splitRemaining)}
                 </span>
               </span>
               {change > 0 && (
-                <span className="text-green-600 font-medium">Change: {formatCurrency(change)}</span>
+                <span className="text-green-600 font-medium">
+                  {t("change")}: {formatCurrency(change)}
+                </span>
               )}
             </div>
           </div>
         ) : (
-          /* ---- Single method ---- */
           <>
             <div className="flex gap-2">
               {PAYMENT_METHODS.map((method) => (
@@ -467,14 +470,14 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
                       : "flex-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
                   }
                 >
-                  {method}
+                  {methodLabel(method)}
                 </button>
               ))}
             </div>
 
             {paymentMethod === "CASH" && (
               <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Amount Tendered</label>
+                <label className="text-xs text-muted-foreground">{t("amount_tendered")}</label>
                 <input
                   type="number"
                   min={0}
@@ -486,7 +489,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
                 />
                 {change > 0 && (
                   <p className="text-sm text-green-600 font-medium">
-                    Change: {formatCurrency(change)}
+                    {t("change")}: {formatCurrency(change)}
                   </p>
                 )}
               </div>
@@ -499,13 +502,13 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
       {!isEmpty && (
         <div className="rounded-md bg-muted/40 px-3 py-2 space-y-1 text-xs">
           <div className="flex justify-between text-muted-foreground">
-            <span>Subtotal</span>
+            <span>{t("subtotal")}</span>
             <span>{formatCurrency(subtotal())}</span>
           </div>
           {discountValue() > 0 && (
             <div className="flex justify-between text-muted-foreground">
-              <span>Discount</span>
-              <span>âˆ’{formatCurrency(discountValue())}</span>
+              <span>{t("discount")}</span>
+              <span>−{formatCurrency(discountValue())}</span>
             </div>
           )}
           {sub > 0 && (
@@ -513,12 +516,12 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
               <button
                 onClick={() => setShowTaxEdit(!showTaxEdit)}
                 className="flex items-center gap-1.5 hover:text-foreground transition-colors group"
-                title="Edit tax rate"
+                title={t("edit_tax_rate")}
               >
-                <span>Tax</span>
+                <span>{t("tax")}</span>
                 {taxRateOverride !== null ? (
                   <span className="text-[10px] bg-blue-100 text-blue-700 px-1 rounded dark:bg-blue-900 dark:text-blue-100 font-medium">
-                    {taxRateOverride === 0 ? "Exempt" : `${(taxRateOverride * 100).toFixed(2)}%`}
+                    {taxRateOverride === 0 ? t("exempt") : `${(taxRateOverride * 100).toFixed(2)}%`}
                   </span>
                 ) : (
                   <span className="text-[10px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
@@ -532,21 +535,21 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
               {showTaxEdit && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowTaxEdit(false)} />
-                  <div className="absolute left-0 bottom-full mb-2 w-52 rounded-lg border border-border bg-popover p-3 shadow-xl z-50 ring-1 ring-border/10 animate-in fade-in zoom-in-95">
+                  <div className="absolute start-0 bottom-full mb-2 w-52 rounded-lg border border-border bg-popover p-3 shadow-xl z-50 ring-1 ring-border/10 animate-in fade-in zoom-in-95">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-foreground">Tax Rate Override</p>
+                        <p className="text-xs font-semibold text-foreground">{t("tax_rate_override")}</p>
                         <button onClick={() => setShowTaxEdit(false)} className="text-muted-foreground hover:text-foreground">
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      
+
                       <div className="flex gap-2">
                         <div className="relative flex-1">
                           <input
                             type="number"
                             placeholder={(taxRate * 100).toString()}
-                            className="w-full rounded-md border bg-background px-2 py-1.5 text-xs pr-6"
+                            className="w-full rounded-md border bg-background px-2 py-1.5 text-xs pe-6"
                             autoFocus
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -558,40 +561,40 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
                               }
                             }}
                           />
-                          <span className="absolute right-2 top-1.5 text-xs text-muted-foreground">%</span>
+                          <span className="absolute end-2 top-1.5 text-xs text-muted-foreground">%</span>
                         </div>
-                        <button 
+                        <button
                           onClick={(e) => {
-                            const input = e.currentTarget.previousElementSibling?.querySelector('input');
+                            const input = e.currentTarget.previousElementSibling?.querySelector("input");
                             if (input) {
-                               const val = parseFloat(input.value);
-                               if (!isNaN(val)) {
-                                 setTaxRate(val / 100);
-                                 setShowTaxEdit(false);
-                               }
+                              const val = parseFloat(input.value);
+                              if (!isNaN(val)) {
+                                setTaxRate(val / 100);
+                                setShowTaxEdit(false);
+                              }
                             }
                           }}
                           className="px-2 py-1 bg-primary text-primary-foreground text-xs rounded-md"
-                        >Set</button>
+                        >{t("set")}</button>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => { setTaxRate(0); setShowTaxEdit(false); }}
                           className={`flex items-center justify-center gap-1 rounded border py-1.5 text-[10px] transition-colors ${
-                            taxRateOverride === 0 
-                              ? "bg-destructive/10 text-destructive border-destructive/20" 
+                            taxRateOverride === 0
+                              ? "bg-destructive/10 text-destructive border-destructive/20"
                               : "bg-muted/50 hover:bg-destructive/10 hover:text-destructive"
                           }`}
                         >
-                          <X className="h-3 w-3" /> Exempt
+                          <X className="h-3 w-3" /> {t("exempt")}
                         </button>
                         <button
                           onClick={() => { setTaxRate(null); setShowTaxEdit(false); }}
                           disabled={taxRateOverride === null}
                           className="flex items-center justify-center gap-1 rounded border bg-muted/50 py-1.5 text-[10px] hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <RotateCcw className="h-3 w-3" /> Reset
+                          <RotateCcw className="h-3 w-3" /> {t("reset")}
                         </button>
                       </div>
                     </div>
@@ -602,12 +605,12 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
           )}
           {tipAmount > 0 && (
             <div className="flex justify-between text-muted-foreground">
-              <span>Tip</span>
+              <span>{t("tip")}</span>
               <span>{formatCurrency(tipAmount)}</span>
             </div>
           )}
           <div className="flex justify-between font-semibold text-foreground border-t pt-1 mt-1">
-            <span>Total</span>
+            <span>{t("total")}</span>
             <span>{formatCurrency(tot)}</span>
           </div>
         </div>
@@ -622,7 +625,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
         disabled={isEmpty || loading || (splitMode && splitRemaining > 0.005)}
         className="w-full rounded-md bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:pointer-events-none disabled:opacity-50"
       >
-        {loading ? "Processingâ€¦" : `${t("checkout")} ${formatCurrency(tot)}`}
+        {loading ? t("processing") : `${t("checkout")} ${formatCurrency(tot)}`}
       </button>
 
       {/* Void / Clear */}

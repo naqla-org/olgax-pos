@@ -77,7 +77,7 @@ export default function SuppliersPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) { setError("Name is required"); return; }
+    if (!form.name.trim()) { setError(t("name_required")); return; }
     setSaving(true);
     setError(null);
     try {
@@ -101,12 +101,12 @@ export default function SuppliersPage() {
           });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.error ?? "Save failed");
+        throw new Error(d.error ?? t("save_failed"));
       }
       setModalOpen(false);
       fetchSuppliers(search);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : t("save_failed"));
     } finally {
       setSaving(false);
     }
@@ -114,10 +114,10 @@ export default function SuppliersPage() {
 
   async function handleDelete(s: Supplier) {
     if ((s._count?.products ?? 0) > 0) {
-      alert(`Cannot delete "${s.name}" — it has ${s._count?.products} product(s) assigned.`);
+      alert(t("cannot_delete", { name: s.name, count: s._count?.products ?? 0 }));
       return;
     }
-    if (!confirm(`Delete supplier "${s.name}"?`)) return;
+    if (!confirm(t("confirm_delete", { name: s.name }))) return;
     await fetch(`/api/suppliers/${s.id}`, { method: "DELETE" });
     fetchSuppliers(search);
   }
@@ -191,14 +191,14 @@ export default function SuppliersPage() {
                       <button
                         onClick={() => openEdit(s)}
                         className="rounded p-1.5 hover:bg-accent transition-colors"
-                        title="Edit"
+                        title={tc("edit")}
                       >
                         <Pencil className="h-4 w-4 text-muted-foreground" />
                       </button>
                       <button
                         onClick={() => handleDelete(s)}
                         className="rounded p-1.5 hover:bg-destructive/10 hover:text-destructive transition-colors"
-                        title="Delete"
+                        title={tc("delete")}
                       >
                         <Trash2 className="h-4 w-4 text-muted-foreground" />
                       </button>
@@ -234,7 +234,7 @@ export default function SuppliersPage() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  placeholder="Supplier name"
+                  placeholder={t("name_placeholder")}
                   required
                 />
               </div>
@@ -244,7 +244,7 @@ export default function SuppliersPage() {
                   value={form.contactName}
                   onChange={(e) => setForm({ ...form, contactName: e.target.value })}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  placeholder="Full name"
+                  placeholder={t("contact_placeholder")}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -275,7 +275,7 @@ export default function SuppliersPage() {
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   rows={3}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                  placeholder="Optional notes…"
+                  placeholder={t("notes_placeholder")}
                 />
               </div>
               <div className="flex justify-end gap-3 pt-1">

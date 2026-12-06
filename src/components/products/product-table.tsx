@@ -16,6 +16,7 @@ interface Product {
   stock: number;
   lowStockThreshold: number;
   category: string | null;
+  imageUrl?: string | null;
   active: boolean;
 }
 
@@ -42,12 +43,12 @@ export function ProductTable({ products }: ProductTableProps) {
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/50">
             <tr>
-              <th className="px-4 py-3 text-left font-medium">{t("name")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("sku")}</th>
-              <th className="px-4 py-3 text-left font-medium">{t("category")}</th>
-              <th className="px-4 py-3 text-right font-medium">{t("price")}</th>
-              <th className="px-4 py-3 text-right font-medium">{t("stock")}</th>
-              <th className="px-4 py-3 text-center font-medium">Actions</th>
+              <th className="px-4 py-3 text-start font-medium">{t("name")}</th>
+              <th className="px-4 py-3 text-start font-medium">{t("sku")}</th>
+              <th className="px-4 py-3 text-start font-medium">{t("category")}</th>
+              <th className="px-4 py-3 text-end font-medium">{t("price")}</th>
+              <th className="px-4 py-3 text-end font-medium">{t("stock")}</th>
+              <th className="px-4 py-3 text-center font-medium">{t("actions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
@@ -56,21 +57,31 @@ export function ProductTable({ products }: ProductTableProps) {
               return (
                 <tr key={product.id} className="hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3 font-medium">
-                    <div className="flex items-center gap-2">
-                      <Link href={`/products/${product.id}`} className="hover:underline text-primary">{product.name}</Link>
+                    <div className="flex items-center gap-2.5">
+                      {product.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="h-8 w-8 shrink-0 rounded border object-cover"
+                        />
+                      )}
+                      <Link href={`/products/${product.id}`} className="hover:underline text-primary">
+                        {product.name}
+                      </Link>
                       {!product.active && (
-                        <span className="text-xs text-muted-foreground">(inactive)</span>
+                        <span className="text-xs text-muted-foreground">{t("inactive")}</span>
                       )}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{product.sku ?? "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground">{product.category ?? "—"}</td>
-                  <td className="px-4 py-3 text-right">{formatCurrency(parseFloat(product.price.toString()))}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-end">{formatCurrency(parseFloat(product.price.toString()))}</td>
+                  <td className="px-4 py-3 text-end">
                     <span className={isLowStock ? "flex items-center justify-end gap-1 text-yellow-600 font-medium" : ""}>
                       {isLowStock && <AlertTriangle className="h-3.5 w-3.5" />}
                       {product.stock}
-                      {isLowStock && <span className="text-xs">(low stock)</span>}
+                      {isLowStock && <span className="text-xs">{t("low_stock_inline")}</span>}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -78,7 +89,7 @@ export function ProductTable({ products }: ProductTableProps) {
                       <button
                         onClick={() => setAdjusting(product)}
                         className="rounded p-1.5 hover:bg-accent transition-colors"
-                        title="Adjust Stock"
+                        title={t("adjust_stock")}
                       >
                         <PackagePlus className="h-4 w-4 text-muted-foreground" />
                       </button>

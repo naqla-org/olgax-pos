@@ -31,6 +31,7 @@ export async function createProduct(formData: FormData) {
     ...parsed.data,
     sku: parsed.data.sku || null,
     barcode: parsed.data.barcode || null,
+    cost: parsed.data.cost ?? null,
     category: parsed.data.category || null,
     imageUrl: parsed.data.imageUrl || null,
   };
@@ -52,6 +53,7 @@ export async function createProduct(formData: FormData) {
   }
 
   revalidatePath("/products");
+  revalidatePath("/pos");
   redirect("/products");
 }
 
@@ -67,6 +69,7 @@ export async function updateProduct(id: string, formData: FormData) {
     ...parsed.data,
     sku: parsed.data.sku || null,
     barcode: parsed.data.barcode || null,
+    cost: parsed.data.cost ?? null,
     category: parsed.data.category || null,
     imageUrl: parsed.data.imageUrl || null,
   };
@@ -88,6 +91,9 @@ export async function updateProduct(id: string, formData: FormData) {
   }
 
   revalidatePath("/products");
+  revalidatePath(`/products/${id}`);
+  revalidatePath(`/products/${id}/edit`);
+  revalidatePath("/pos");
   redirect("/products");
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { escapeCsvCell } from "@/lib/csv";
 import {
@@ -70,6 +70,7 @@ const PIE_COLORS = [
 export function ReportsDashboard() {
   const t = useTranslations("reports");
   const tp = useTranslations("products");
+  const locale = useLocale();
   const formatCurrency = useFormatCurrency();
   const [range, setRange] = useState<Range>("today");
   const [from, setFrom] = useState("");
@@ -265,7 +266,7 @@ export function ReportsDashboard() {
               onChange={(e) => setFrom(e.target.value)}
               className="border-input bg-background focus:ring-ring h-8 rounded-md border px-2 text-xs focus:ring-2 focus:outline-none"
             />
-            <span className="text-muted-foreground text-xs">to</span>
+            <span className="text-muted-foreground text-xs">{t("to")}</span>
             <input
               type="date"
               value={to}
@@ -277,7 +278,7 @@ export function ReportsDashboard() {
               disabled={!from || !to}
               className="bg-primary text-primary-foreground h-8 rounded-md px-3 text-xs font-medium disabled:opacity-50"
             >
-              Apply
+              {t("apply")}
             </button>
           </>
         )}
@@ -300,7 +301,7 @@ export function ReportsDashboard() {
             <AlertTriangle className="text-destructive h-4 w-4" />
             <h2 className="text-sm font-semibold">{t("low_stock_products")}</h2>
             <span className="text-muted-foreground text-xs">
-              ({lowStock.length} items at or below threshold)
+              {t("items_below_threshold", { count: lowStock.length })}
             </span>
           </div>
           <table className="w-full text-sm">
@@ -373,7 +374,7 @@ export function ReportsDashboard() {
                         tick={{ fontSize: 10 }}
                         tickFormatter={(v) => {
                           const d = new Date(v + "T00:00:00");
-                          return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+                          return d.toLocaleDateString(locale, { month: "short", day: "2-digit" });
                         }}
                       />
                       <YAxis
@@ -382,8 +383,8 @@ export function ReportsDashboard() {
                         width={48}
                       />
                       <Tooltip
-                        formatter={(v: number | undefined) => [formatCurrency(v ?? 0), "Revenue"]}
-                        labelFormatter={(l) => new Date(l + "T00:00:00").toLocaleDateString()}
+                        formatter={(v: number | undefined) => [formatCurrency(v ?? 0), t("revenue")]}
+                        labelFormatter={(l) => new Date(l + "T00:00:00").toLocaleDateString(locale)}
                         contentStyle={{ fontSize: 12 }}
                       />
                       <Bar

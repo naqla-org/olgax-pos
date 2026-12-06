@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { Search, Plus, Loader2, Edit, Trash2, ChevronLeft, ChevronRight, GitMerge, Phone, AlertTriangle, Check } from "lucide-react";
@@ -22,6 +22,7 @@ type Customer = {
 export default function CustomersPage() {
   const t = useTranslations("customers");
   const tc = useTranslations("common");
+  const locale = useLocale();
   const formatCurrency = useFormatCurrency();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +75,7 @@ export default function CustomersPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        alert(d.error ?? "Merge failed");
+        alert(d.error ?? t("merge_failed"));
         return;
       }
       // Remove the merged group from the list
@@ -154,14 +155,14 @@ export default function CustomersPage() {
 
   // Handle Delete
   async function handleDelete(id: string) {
-    if (!confirm("Are you sure you want to delete this customer?")) return;
+    if (!confirm(t("confirm_delete"))) return;
     try {
       const res = await fetch(`/api/customers/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete");
       fetchCustomers();
     } catch (err) {
       console.error(err);
-      alert("Failed to delete customer");
+      alert(t("delete_failed"));
     }
   }
 
@@ -187,7 +188,7 @@ export default function CustomersPage() {
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-muted-foreground text-sm">Manage your customer database and view history.</p>
+          <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -269,7 +270,7 @@ export default function CustomersPage() {
                       {c.visitCount}
                     </td>
                     <td className="px-4 py-3 text-right text-muted-foreground text-xs">
-                      {c.lastVisit ? new Date(c.lastVisit).toLocaleDateString() : "-"}
+                      {c.lastVisit ? new Date(c.lastVisit).toLocaleDateString(locale) : "-"}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-xs">
                         {c.loyaltyPoints}
@@ -279,14 +280,14 @@ export default function CustomersPage() {
                         <button
                           onClick={() => openEdit(c)}
                           className="p-1.5 hover:bg-muted rounded text-foreground/80 hover:text-foreground transition-colors"
-                          title="Edit"
+                          title={tc("edit")}
                         >
                           <Edit className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => handleDelete(c.id)}
                           className="p-1.5 hover:bg-destructive/10 rounded text-muted-foreground hover:text-destructive transition-colors"
-                          title="Delete"
+                          title={tc("delete")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -330,10 +331,10 @@ export default function CustomersPage() {
               <div>
                 <h3 className="text-lg font-semibold flex items-center gap-2">
                   <GitMerge className="h-5 w-5 text-primary" />
-                  Merge Duplicate Customers
+                  {t("merge_title")}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Customers with the same phone number are listed below. Choose which record to keep.
+                  {t("merge_desc")}
                 </p>
               </div>
             </div>
@@ -344,8 +345,8 @@ export default function CustomersPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
                     <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
                   </div>
-                  <p className="font-medium">No duplicate phone numbers found</p>
-                  <p className="text-sm text-muted-foreground">Your customer database looks clean!</p>
+                  <p className="font-medium">{t("no_duplicates")}</p>
+                  <p className="text-sm text-muted-foreground">{t("no_duplicates_desc")}</p>
                 </div>
               ) : (
                 mergeGroups.map((group) => (
@@ -354,7 +355,9 @@ export default function CustomersPage() {
                       <AlertTriangle className="h-4 w-4 shrink-0" />
                       <Phone className="h-3.5 w-3.5 shrink-0" />
                       <span>{group.phone}</span>
-                      <span className="text-xs font-normal text-muted-foreground ml-auto">{group.customers.length} records share this number</span>
+                      <span className="text-xs font-normal text-muted-foreground ms-auto">
+                        {t("records_share_phone", { count: group.customers.length })}
+                      </span>
                     </div>
 
                     <div className="space-y-2">
@@ -364,7 +367,7 @@ export default function CustomersPage() {
                           <button
                             key={c.id}
                             onClick={() => setKeepSelections((prev) => ({ ...prev, [group.phone]: c.id }))}
-                            className={`w-full flex items-center gap-3 rounded-md border p-3 text-left transition-colors ${
+                            className={`w-full flex items-center gap-3 rounded-md border p-3 text-start transition-colors ${
                               isKeep
                                 ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                                 : "border-border bg-background hover:bg-muted/50"
@@ -378,15 +381,15 @@ export default function CustomersPage() {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{c.name}</p>
                               <p className="text-xs text-muted-foreground">
-                                {c.email && <span className="mr-2">{c.email}</span>}
-                                <span>{c.salesCount} sale{c.salesCount !== 1 ? "s" : ""}</span>
+                                {c.email && <span className="me-2">{c.email}</span>}
+                                <span>{t("sales_count", { count: c.salesCount })}</span>
                                 <span className="mx-1">·</span>
-                                <span>{c.loyaltyPoints} pts</span>
+                                <span>{t("pts", { points: c.loyaltyPoints })}</span>
                               </p>
                             </div>
                             {isKeep && (
                               <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-primary bg-primary/10 rounded px-1.5 py-0.5">
-                                Keep
+                                {t("keep")}
                               </span>
                             )}
                           </button>
@@ -397,7 +400,7 @@ export default function CustomersPage() {
                     <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/40 rounded px-3 py-2">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" />
                       <span>
-                        Sales history, loyalty points, and loyalty logs from the other record(s) will be merged into the kept customer. Duplicate records will be deleted.
+                        {t("merge_warning")}
                       </span>
                     </div>
 
@@ -412,7 +415,7 @@ export default function CustomersPage() {
                         ) : (
                           <GitMerge className="h-3.5 w-3.5" />
                         )}
-                        Merge into kept record
+                        {t("merge_into_kept")}
                       </button>
                     </div>
                   </div>
@@ -480,7 +483,7 @@ export default function CustomersPage() {
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
-                    placeholder="Customer preferences..."
+                    placeholder={t("notes_placeholder")}
                   />
                 </div>
 

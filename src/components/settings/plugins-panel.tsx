@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { pluginRegistry, PluginManifest } from "@/lib/plugins";
 import { Puzzle, Power } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,13 +22,14 @@ function saveEnabledMap(map: Record<string, boolean>) {
 }
 
 export function PluginsPanel() {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const [plugins, setPlugins] = useState<PluginManifest[]>([]);
   const [enabledMap, setEnabledMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const stored = loadEnabledMap();
     const list = pluginRegistry.getPlugins();
-    // Apply persisted enabled state
     for (const p of list) {
       if (stored[p.id] !== undefined) {
         pluginRegistry.setEnabled(p.id, stored[p.id]);
@@ -54,19 +56,17 @@ export function PluginsPanel() {
       <div>
         <h2 className="text-base font-semibold flex items-center gap-2">
           <Puzzle className="h-4 w-4" />
-          Plugins
+          {t("plugins")}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Installed plugins extend POS functionality via hooks. Place plugin folders in{" "}
-          <code className="bg-muted rounded px-1 py-0.5 text-[11px]">/plugins/</code>.
+          {t("plugins_desc")}
         </p>
       </div>
 
       {plugins.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
           <Puzzle className="h-8 w-8 mx-auto mb-2 opacity-30" />
-          No plugins installed. Drop a plugin folder into{" "}
-          <code className="bg-muted rounded px-1 text-xs">/plugins/</code> and register it in your app.
+          {t("no_plugins")}
         </div>
       ) : (
         <div className="rounded-lg border divide-y overflow-hidden">
@@ -105,10 +105,10 @@ export function PluginsPanel() {
                     ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
                 )}
-                aria-label={enabledMap[p.id] ? "Disable plugin" : "Enable plugin"}
+                aria-label={enabledMap[p.id] ? tc("disabled") : tc("enabled")}
               >
                 <Power className="h-3 w-3" />
-                {enabledMap[p.id] ? "Enabled" : "Disabled"}
+                {enabledMap[p.id] ? tc("enabled") : tc("disabled")}
               </button>
             </div>
           ))}

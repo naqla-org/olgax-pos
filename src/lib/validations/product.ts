@@ -5,11 +5,23 @@ export const productFormSchema = z.object({
   sku: z.string().max(100).optional().or(z.literal("")),
   barcode: z.string().max(100).optional().or(z.literal("")),
   price: z.coerce.number().min(0, "Price must be non-negative"),
-  cost: z.coerce.number().min(0).optional(),
+  cost: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? undefined : val),
+    z.coerce.number().min(0).optional()
+  ),
   stock: z.coerce.number().int().min(0).default(0),
   category: z.string().max(100).optional().or(z.literal("")),
   lowStockThreshold: z.coerce.number().int().min(0).default(5),
-  imageUrl: z.string().url().optional().or(z.literal("")),
+  imageUrl: z
+    .string()
+    .refine(
+      (val) =>
+        val === "" ||
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        /^https?:\/\/\S+$/i.test(val),
+      "Invalid image URL"
+    )
+    .optional(),
   active: z
     .preprocess((val) => {
       if (typeof val === "string") return val === "true" || val === "on";

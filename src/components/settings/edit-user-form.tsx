@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { updateUserAction } from "@/app/actions/user-actions";
@@ -23,6 +24,8 @@ export function EditUserForm({
   user,
   onSuccess,
 }: EditUserFormProps) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: user.name || "",
@@ -54,7 +57,6 @@ export function EditUserForm({
 
       if (result.error) {
         if ("details" in result && result.details) {
-          // Zod validation errors
           const fieldErrors: Record<string, string> = {};
           result.details.forEach((err) => {
             const key = err.path[0] !== undefined ? String(err.path[0]) : "global";
@@ -68,7 +70,7 @@ export function EditUserForm({
         return;
       }
 
-      toast.success("User updated successfully");
+      toast.success(t("user_updated"));
       setFormData({
         name: user.name || "",
         email: user.email,
@@ -77,7 +79,7 @@ export function EditUserForm({
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to update user");
+      toast.error(error instanceof Error ? error.message : t("user_update_failed"));
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +89,7 @@ export function EditUserForm({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-xl border bg-background shadow-2xl">
         <div className="flex items-center justify-between border-b px-5 py-4">
-          <h2 className="font-semibold">Edit User</h2>
+          <h2 className="font-semibold">{t("edit_user")}</h2>
           <button
             onClick={() => onOpenChange(false)}
             className="text-muted-foreground hover:text-foreground"
@@ -98,7 +100,7 @@ export function EditUserForm({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1.5">Name</label>
+            <label className="block text-sm font-medium mb-1.5">{t("user_name")}</label>
             <input
               type="text"
               value={formData.name}
@@ -114,7 +116,7 @@ export function EditUserForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5">Email</label>
+            <label className="block text-sm font-medium mb-1.5">{t("user_email")}</label>
             <input
               type="email"
               value={formData.email}
@@ -130,7 +132,7 @@ export function EditUserForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1.5">Role</label>
+            <label className="block text-sm font-medium mb-1.5">{t("user_role")}</label>
             <select
               value={formData.role}
               onChange={(e) =>
@@ -141,8 +143,8 @@ export function EditUserForm({
               }
               className="w-full px-3 py-2 rounded-lg border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <option value="ADMIN">Admin</option>
-              <option value="CASHIER">Cashier</option>
+              <option value="ADMIN">{t("role_admin")}</option>
+              <option value="CASHIER">{t("role_cashier")}</option>
             </select>
             {errors.role && (
               <p className="text-xs text-destructive mt-1">{errors.role}</p>
@@ -155,7 +157,7 @@ export function EditUserForm({
               onClick={() => onOpenChange(false)}
               className="px-4 py-2 rounded-lg border border-input hover:bg-muted transition-colors text-sm font-medium"
             >
-              Cancel
+              {tc("cancel")}
             </button>
             <button
               type="submit"
@@ -163,7 +165,7 @@ export function EditUserForm({
               className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium inline-flex items-center gap-2"
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isLoading ? "Saving..." : "Save Changes"}
+              {isLoading ? t("saving") : t("save_changes")}
             </button>
           </div>
         </form>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db";
 import { serialize } from "@/lib/serialize";
 import { formatCurrency as formatCurrencyBase } from "@/lib/utils";
@@ -15,6 +16,12 @@ export default async function CustomerProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const [t, ts, tp, locale] = await Promise.all([
+    getTranslations("customers"),
+    getTranslations("sales"),
+    getTranslations("pos"),
+    getLocale(),
+  ]);
   const businessSettings = await prisma.businessSettings.findUnique({ where: { id: "singleton" } });
   const formatCurrency = (amount: number | string) =>
     formatCurrencyBase(amount, businessSettings?.currency, businessSettings?.currencyDecimals);
@@ -39,15 +46,21 @@ export default async function CustomerProfilePage({
     .filter((s: any) => s.status === "COMPLETED")
     .reduce((sum: number, s: any) => sum + parseFloat(s.total.toString()), 0);
 
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = new Intl.DateTimeFormat(locale, {
     year: "numeric", month: "short", day: "2-digit",
     hour: "2-digit", minute: "2-digit",
   });
 
+  const paymentLabel = (m: string) =>
+    m === "CASH" ? tp("cash") : m === "CARD" ? tp("card") : m === "OTHER" ? tp("other") : m;
+
+  const statusLabel = (s: string) =>
+    s === "COMPLETED" ? ts("status_completed") : s === "VOIDED" ? ts("status_voided") : s;
+
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       <Breadcrumb items={[
-        { label: "Customers", href: "/customers" },
+        { label: t("title"), href: "/customers" },
         { label: customer.name },
       ]} />
 
@@ -66,22 +79,22 @@ export default async function CustomerProfilePage({
           </div>
           <div className="border-t pt-4 grid grid-cols-2 gap-3">
             <div>
-              <p className="text-xs text-muted-foreground">Total Spend</p>
+              <p className="text-xs text-muted-foreground">{t("total_spent")}</p>
               <p className="text-lg font-bold">{formatCurrency(totalSpend)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Visits</p>
+              <p className="text-xs text-muted-foreground">{t("visits")}</p>
               <p className="text-lg font-bold">{customer.sales.filter((s: any) => s.status === "COMPLETED").length}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
-                <Star className="h-3 w-3 text-yellow-500" /> Loyalty Points
+                <Star className="h-3 w-3 text-yellow-500" /> {t("loyalty_points_label")}
               </p>
               <p className="text-lg font-bold">{customer.loyaltyPoints}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Member Since</p>
-              <p className="text-sm font-medium">{new Date(customer.createdAt).toLocaleDateString()}</p>
+              <p className="text-xs text-muted-foreground">{t("member_since")}</p>
+              <p className="text-sm font-medium">{new Date(customer.createdAt).toLocaleDateString(locale)}</p>
             </div>
           </div>
         </div>
@@ -89,11 +102,11 @@ export default async function CustomerProfilePage({
         {/* Purchase history */}
         <div className="md:col-span-2 rounded-lg border bg-card overflow-hidden">
           <div className="px-4 py-3 border-b">
-            <h2 className="text-sm font-semibold">Purchase History</h2>
+            <h2 className="text-sm font-semibold">{t("purchase_history")}</h2>
           </div>
           {customer.sales.length === 0 ? (
             <div className="flex h-40 items-center justify-center text-muted-foreground text-sm">
-              No sales yet
+              {t("no_sales")}
             </div>
           ) : (
             <div className="divide-y overflow-y-auto max-h-[480px]">
@@ -102,7 +115,7 @@ export default async function CustomerProfilePage({
                   <summary className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-muted/40 list-none transition-colors">
                     <div>
                       <p className="text-sm font-medium">{formatter.format(new Date(sale.createdAt))}</p>
-                      <p className="text-xs text-muted-foreground capitalize">{sale.paymentMethod}</p>
+                      <p className="text-xs text-muted-foreground">{paymentLabel(sale.paymentMethod)}</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <span
@@ -110,7 +123,7 @@ export default async function CustomerProfilePage({
                           sale.status === "VOIDED" ? "text-destructive" : "text-green-600"
                         }`}
                       >
-                        {sale.status}
+                        {statusLabel(sale.status)}
                       </span>
                       <span className="text-sm font-semibold">{formatCurrency(parseFloat(sale.total.toString()))}</span>
                     </div>
@@ -120,14 +133,14 @@ export default async function CustomerProfilePage({
                       <div key={`${item.id}-${i}`} className="flex justify-between text-xs text-muted-foreground">
                         <span>
                           {item.name} × {item.quantity}
-                          {item.notes && <em className="ml-2 italic">({item.notes})</em>}
+                          {item.notes && <em className="ms-2 italic">({item.notes})</em>}
                         </span>
                         <span>{formatCurrency(parseFloat(item.total.toString()))}</span>
                       </div>
                     ))}
                     {sale.tipAmount > 0 && (
                       <div className="flex justify-between text-xs text-muted-foreground border-t pt-1">
-                        <span>Tip</span>
+                        <span>{t("tip")}</span>
                         <span>{formatCurrency(parseFloat(sale.tipAmount.toString()))}</span>
                       </div>
                     )}

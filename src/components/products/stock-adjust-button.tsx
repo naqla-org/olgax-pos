@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { PackagePlus } from "lucide-react";
 import { StockAdjustModal } from "./stock-adjust-modal";
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function StockAdjustButton({ productId, productName, currentStock }: Props) {
+  const t = useTranslations("products");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -19,7 +21,7 @@ export function StockAdjustButton({ productId, productName, currentStock }: Prop
         className="flex items-center gap-2 bg-primary text-primary-foreground px-3 py-1.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
       >
         <PackagePlus className="h-3.5 w-3.5" />
-        Adjust Stock
+        {t("adjust_stock")}
       </button>
       {open && (
         <StockAdjustModal

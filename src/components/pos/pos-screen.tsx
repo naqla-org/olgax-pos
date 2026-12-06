@@ -19,7 +19,6 @@ import { KeyboardShortcutsModal } from "./keyboard-shortcuts-modal";
 import { usePosKeyboardShortcuts } from "@/hooks/use-pos-keyboard-shortcuts";
 import type { ReceiptData } from "@/components/receipt/receipt";
 
-
 export function POSScreen() {
   const t = useTranslations("pos");
   const { settings: businessSettings } = useSettings();
@@ -87,7 +86,6 @@ export function POSScreen() {
   const tax = taxAmount(taxRate);
   const tot = total(taxRate);
 
-  // Auto-switch to cart tab on mobile whenever a new item is added
   useEffect(() => {
     if (items.length > prevItemsLenRef.current && items.length > 0) {
       setMobileTab("cart");
@@ -102,7 +100,7 @@ export function POSScreen() {
       <div className="flex flex-col h-full bg-background rounded-lg border shadow-sm items-center justify-center space-y-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted animate-pulse">
         </div>
-        <div className="text-muted-foreground text-sm font-medium animate-pulse">Initializing POS...</div>
+        <div className="text-muted-foreground text-sm font-medium animate-pulse">{t("initializing")}</div>
       </div>
     );
   }
@@ -159,7 +157,7 @@ export function POSScreen() {
               : "text-muted-foreground border-transparent"
           )}
         >
-          Products
+          {t("products_tab")}
         </button>
         <button
           onClick={() => setMobileTab("cart")}
@@ -170,9 +168,9 @@ export function POSScreen() {
               : "text-muted-foreground border-transparent"
           )}
         >
-          Cart
+          {t("cart")}
           {items.length > 0 && (
-            <span className="ml-1.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+            <span className="ms-1.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
               {items.length}
             </span>
           )}
@@ -180,7 +178,7 @@ export function POSScreen() {
       </div>
 
       {/* Left: product search */}
-      <div className={cn("overflow-y-auto p-4 lg:flex-1 lg:border-r", mobileTab === "cart" ? "hidden lg:block" : "flex-1")}>
+      <div className={cn("overflow-y-auto p-4 lg:flex-1 lg:border-e", mobileTab === "cart" ? "hidden lg:block" : "flex-1")}>
         <ProductSearch />
       </div>
 
@@ -189,7 +187,7 @@ export function POSScreen() {
         {/* Cart toolbar */}
         <div className="shrink-0 flex items-center justify-between border-b px-4 py-2">
           <span className="text-sm font-semibold text-muted-foreground">
-            Cart {items.length > 0 ? `(${items.length})` : ""}
+            {t("cart")} {items.length > 0 ? `(${items.length})` : ""}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -197,11 +195,11 @@ export function POSScreen() {
               className="flex items-center gap-1 rounded border px-2 py-1 text-xs hover:bg-accent transition-colors"
             >
               <ClipboardList className="h-3.5 w-3.5" />
-              Held Orders
+              {t("held_orders")}
             </button>
             <button
               onClick={() => setShowShortcuts(true)}
-              title="Keyboard shortcuts (?)"
+              title={t("shortcuts_title")}
               className="flex h-6 w-6 items-center justify-center rounded border text-xs hover:bg-accent transition-colors text-muted-foreground"
             >
               ?
@@ -236,7 +234,7 @@ export function POSScreen() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatCurrency(item.price)} each
+                      {formatCurrency(item.price)} {t("each")}
                     </p>
                   </div>
 
@@ -282,7 +280,7 @@ export function POSScreen() {
                   </div>
 
                   {/* Line total */}
-                  <span className="text-sm font-semibold w-16 text-right shrink-0">
+                  <span className="text-sm font-semibold w-16 text-end shrink-0">
                     {formatCurrency(item.price * item.quantity)}
                   </span>
 
@@ -293,7 +291,6 @@ export function POSScreen() {
                       item.notes ? "text-primary" : "text-muted-foreground hover:text-primary"
                     }`}
                     aria-label="Add note"
-                    title="Item note"
                   >
                     <MessageSquarePlus className="h-4 w-4" />
                   </button>
@@ -315,7 +312,7 @@ export function POSScreen() {
                       type="text"
                       value={item.notes}
                       onChange={(e) => updateItemNotes(item.productId, e.target.value)}
-                      placeholder="Add modifier or note…"
+                      placeholder={t("add_note_placeholder")}
                       className="w-full rounded border px-2 py-1 text-xs bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                       onKeyDown={(e) => e.key === "Enter" && setNoteOpenFor(null)}
                     />
@@ -396,10 +393,10 @@ export function POSScreen() {
       {/* Clear cart confirmation */}
       <AlertDialog
         open={confirmClear}
-        title="Clear cart?"
-        description="This will remove all items from the current order."
-        confirmLabel="Clear"
-        cancelLabel="Keep"
+        title={t("clear_cart_title")}
+        description={t("clear_cart_desc")}
+        confirmLabel={t("clear")}
+        cancelLabel={t("keep")}
         variant="destructive"
         onConfirm={() => { clearCart(); setConfirmClear(false); }}
         onCancel={() => setConfirmClear(false)}

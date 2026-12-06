@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { unstable_noStore as noStore } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db";
 import { serialize } from "@/lib/serialize";
 import { ProductForm } from "@/components/products/product-form";
@@ -17,6 +18,7 @@ interface Props {
 export default async function EditProductPage({ params }: Props) {
   noStore();
   const { id } = await params;
+  const t = await getTranslations("products");
 
   let product;
   try {
@@ -31,11 +33,11 @@ export default async function EditProductPage({ params }: Props) {
   return (
     <div className="p-4 sm:p-6 max-w-2xl">
       <Breadcrumb items={[
-        { label: "Products", href: "/products" },
+        { label: t("title"), href: "/products" },
         { label: product.name, href: `/products/${id}` },
-        { label: "Edit" },
+        { label: t("breadcrumb_edit") },
       ]} />
-      <h1 className="text-2xl font-bold mb-6">Edit Product</h1>
+      <h1 className="text-2xl font-bold mb-6">{t("edit")}</h1>
       <ProductForm product={product} />
     </div>
   );

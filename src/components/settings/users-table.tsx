@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Edit2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EditUserForm } from "./edit-user-form";
@@ -22,12 +23,15 @@ interface UsersTableProps {
 }
 
 export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTableProps) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editOpen, setEditOpen] = useState(false);
 
   async function handleDelete(userId: string) {
-    if (!confirm("Are you sure? This action cannot be undone.")) return;
+    if (!confirm(t("confirm_delete_user"))) return;
 
     setDeleting(userId);
     try {
@@ -39,10 +43,10 @@ export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTablePr
         return;
       }
 
-      toast.success("User deleted successfully");
+      toast.success(t("user_deleted"));
       onUserDeleted?.(userId);
-    } catch (e) {
-      toast.error("Failed to delete user");
+    } catch {
+      toast.error(t("user_delete_failed"));
       setDeleting(null);
     }
   }
@@ -55,7 +59,7 @@ export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTablePr
   if (users.length === 0) {
     return (
       <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        No users yet. Create your first user to get started.
+        {t("no_users")}
       </div>
     );
   }
@@ -65,17 +69,17 @@ export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTablePr
       <table className="w-full text-sm">
         <thead className="border-b bg-muted/50">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">Name</th>
-            <th className="px-4 py-3 text-left font-medium">Email</th>
-            <th className="px-4 py-3 text-left font-medium">Role</th>
-            <th className="px-4 py-3 text-left font-medium">Joined</th>
-            <th className="px-4 py-3 text-right font-medium">Actions</th>
+            <th className="px-4 py-3 text-start font-medium">{t("user_name")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("user_email")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("user_role")}</th>
+            <th className="px-4 py-3 text-start font-medium">{t("user_joined")}</th>
+            <th className="px-4 py-3 text-end font-medium">{t("user_actions")}</th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {users.map((user) => (
             <tr key={user.id} className="hover:bg-muted/50 transition-colors">
-              <td className="px-4 py-3">{user.name || "(No name)"}</td>
+              <td className="px-4 py-3">{user.name || t("no_name")}</td>
               <td className="px-4 py-3 font-mono text-xs">{user.email}</td>
               <td className="px-4 py-3">
                 <span
@@ -85,20 +89,20 @@ export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTablePr
                       : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                   }`}
                 >
-                  {user.role}
+                  {user.role === "ADMIN" ? t("role_admin") : t("role_cashier")}
                 </span>
               </td>
               <td className="px-4 py-3 text-xs text-muted-foreground">
-                {new Date(user.createdAt).toLocaleDateString()}
+                {new Date(user.createdAt).toLocaleDateString(locale)}
               </td>
-              <td className="px-4 py-3 text-right">
+              <td className="px-4 py-3 text-end">
                 <div className="flex justify-end gap-2">
                   <button
                     onClick={() => handleEditClick(user)}
                     className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium text-muted-foreground hover:bg-muted transition-colors"
                   >
                     <Edit2 className="h-3 w-3" />
-                    Edit
+                    {tc("edit")}
                   </button>
                   <button
                     onClick={() => handleDelete(user.id)}
@@ -106,7 +110,7 @@ export function UsersTable({ users, onUserDeleted, onUserUpdated }: UsersTablePr
                     className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                   >
                     <Trash2 className="h-3 w-3" />
-                    Delete
+                    {tc("delete")}
                   </button>
                 </div>
               </td>

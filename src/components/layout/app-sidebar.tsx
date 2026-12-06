@@ -110,7 +110,7 @@ export function AppSidebar({ user, onLinkClick }: AppSidebarProps) {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground text-xs font-bold">
             {(user.name || user.email).charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 text-start">
             <p className="text-sm font-medium leading-none truncate text-sidebar-foreground">{user.name}</p>
             <p className="text-xs text-sidebar-foreground/50 truncate mt-0.5">{user.email}</p>
           </div>
@@ -125,7 +125,7 @@ export function AppSidebar({ user, onLinkClick }: AppSidebarProps) {
           ) : (
             <LogOut className="h-4 w-4" />
           )}
-          {isSigningOut ? "Signing out..." : "Sign out"}
+          {isSigningOut ? t("signing_out") : t("sign_out")}
         </button>
       </div>
     </aside>
