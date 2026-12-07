@@ -1,6 +1,6 @@
 {
-  "name": "Olgax POS",
-  "short_name": "Olgax POS",
+  "name": "Naqla POS",
+  "short_name": "Naqla POS",
   "description": "Open-source offline-capable Point of Sale for small businesses",
   "start_url": "/pos",
   "display": "standalone",

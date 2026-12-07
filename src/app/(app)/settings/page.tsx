@@ -54,6 +54,8 @@ export default async function SettingsPage() {
         loyaltyEarnRate: settings.loyaltyEarnRate,
         loyaltyRedeemValue: settings.loyaltyRedeemValue,
         lowStockThreshold: settings.lowStockThreshold,
+        wifiAccessEnabled: settings.wifiAccessEnabled,
+        wifiNetworkUrl: settings.wifiNetworkUrl,
         storageProvider: settings.storageProvider,
         storageRegion: settings.storageRegion,
         storageBucket: settings.storageBucket,

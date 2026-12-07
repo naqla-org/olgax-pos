@@ -8,6 +8,7 @@ import { Menu, ShoppingCart, Package, ReceiptText, BarChart3, Settings } from "l
 import { AppSidebar } from "./app-sidebar";
 import { SyncStatusBadge } from "./sync-status-badge";
 import { DarkModeToggle } from "./dark-mode-toggle";
+import { useSettings } from "@/contexts/settings-context";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -25,6 +26,9 @@ export function AppShell({ user, cssVars, children }: AppShellProps) {
   const pathname = usePathname();
   const t = useTranslations("nav");
   const locale = useLocale();
+  const { settings } = useSettings();
+  const brandLogo = settings.logoUrl || "/naqla-logo.svg";
+  const brandName = settings.name?.trim() || "Naqla POS";
 
   const bottomNav = [
     { href: "/pos", label: t("pos"), icon: ShoppingCart, roles: ["ADMIN", "CASHIER"] },
@@ -72,11 +76,13 @@ export function AppShell({ user, cssVars, children }: AppShellProps) {
             {/* Mobile logo — only visible on mobile (sidebar hidden) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/android-chrome-192x192.png"
-              alt="Olgax POS"
-              className="lg:hidden h-7 w-7 rounded-lg object-contain"
+              src={brandLogo}
+              alt={brandName}
+              className="lg:hidden h-7 w-7 rounded-lg object-cover bg-white/10 shrink-0"
             />
-            <span className="text-sm font-semibold text-white lg:hidden">Olgax POS</span>
+            <span className="text-sm font-semibold text-white lg:hidden truncate max-w-[140px]">
+              {brandName}
+            </span>
             <span className="text-sm font-medium text-muted-foreground hidden lg:block">
               {new Date().toLocaleDateString(locale, {
                 weekday: "short",

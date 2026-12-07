@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
-import { Upload, Image as ImageIcon, X } from "lucide-react";
+import { Upload, Image as ImageIcon, X, Wifi, Copy, Check, ExternalLink } from "lucide-react";
+import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
 import { updateSettings } from "@/app/actions/settings-actions";
 import { setLocale } from "@/app/actions/locale-actions";
@@ -42,6 +43,8 @@ const settingsSchema = z.object({
   loyaltyEarnRate: z.number().min(0),
   loyaltyRedeemValue: z.number().min(1),
   lowStockThreshold: z.number().int().min(0),
+  wifiAccessEnabled: z.boolean().optional(),
+  wifiNetworkUrl: z.string().optional(),
   storageProvider: z.string().default("local"),
   storageRegion: z.string().default(""),
   storageBucket: z.string().default(""),
@@ -66,6 +69,8 @@ type SettingsFormValues = {
   loyaltyEarnRate: number;
   loyaltyRedeemValue: number;
   lowStockThreshold: number;
+  wifiAccessEnabled?: boolean;
+  wifiNetworkUrl: string;
   storageProvider: string;
   storageRegion: string;
   storageBucket: string;
@@ -91,6 +96,8 @@ interface Props {
     loyaltyEarnRate: { toString(): string };
     loyaltyRedeemValue: { toString(): string };
     lowStockThreshold: number;
+    wifiAccessEnabled?: boolean;
+    wifiNetworkUrl?: string | null;
     storageProvider: string;
     storageRegion: string | null;
     storageBucket: string | null;
@@ -109,6 +116,10 @@ export function SettingsForm({ settings }: Props) {
   const { refetch: refetchSettings } = useSettings();
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(settings.logoUrl ?? null);
+  const [detectedWifiUrl, setDetectedWifiUrl] = useState("");
+  const [wifiCandidates, setWifiCandidates] = useState<string[]>([]);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [copiedWifiUrl, setCopiedWifiUrl] = useState(false);
 
   const initialLang: "en" | "fr" | "ar" =
     settings.language === "ar" || settings.language === "fr" ? settings.language : "en";
@@ -138,6 +149,8 @@ export function SettingsForm({ settings }: Props) {
       loyaltyEarnRate: parseFloat(settings.loyaltyEarnRate.toString()),
       loyaltyRedeemValue: parseFloat(settings.loyaltyRedeemValue.toString()),
       lowStockThreshold: settings.lowStockThreshold,
+      wifiAccessEnabled: settings.wifiAccessEnabled ?? false,
+      wifiNetworkUrl: settings.wifiNetworkUrl ?? "",
       storageProvider: settings.storageProvider,
       storageRegion: settings.storageRegion ?? "",
       storageBucket: settings.storageBucket ?? "",
@@ -152,6 +165,53 @@ export function SettingsForm({ settings }: Props) {
   const currencySymbol = watch("currency") || settings.currency || "$";
   const primaryColorValue = watch("primaryColor") || DEFAULT_PRIMARY_COLOR;
   const accentColorValue = watch("accentColor") || DEFAULT_ACCENT_COLOR;
+  const wifiAccessEnabled = Boolean(watch("wifiAccessEnabled"));
+  const wifiNetworkUrl = watch("wifiNetworkUrl") || "";
+  const effectiveWifiUrl = (wifiNetworkUrl.trim() || detectedWifiUrl || "").replace(/\/+$/, "");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/network/info")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (data.detectedUrl) {
+          setDetectedWifiUrl(data.detectedUrl);
+          if (!settings.wifiNetworkUrl) {
+            setValue("wifiNetworkUrl", data.detectedUrl, { shouldDirty: false });
+          }
+        }
+        if (Array.isArray(data.candidates)) {
+          setWifiCandidates(data.candidates);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [settings.wifiNetworkUrl, setValue]);
+
+  useEffect(() => {
+    if (!wifiAccessEnabled || !/^https?:\/\/\S+$/i.test(effectiveWifiUrl)) {
+      setQrDataUrl(null);
+      return;
+    }
+    let active = true;
+    QRCode.toDataURL(effectiveWifiUrl, {
+      width: 220,
+      margin: 2,
+      color: { dark: "#0f2044", light: "#ffffff" },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [wifiAccessEnabled, effectiveWifiUrl]);
 
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -186,6 +246,7 @@ export function SettingsForm({ settings }: Props) {
     const fd = new FormData();
     Object.entries(values).forEach(([k, v]) => fd.append(k, String(v ?? "")));
     fd.set("loyaltyEnabled", values.loyaltyEnabled ? "true" : "false");
+    fd.set("wifiAccessEnabled", values.wifiAccessEnabled ? "true" : "false");
     try {
       await updateSettings(fd);
       await setLocale(values.language);
@@ -447,6 +508,104 @@ export function SettingsForm({ settings }: Props) {
             </label>
           </div>
         </div>
+      </section>
+
+      {/* Shop Wi-Fi LAN Access */}
+      <section className="space-y-4">
+        <h2 className="flex items-center gap-2 text-base font-semibold border-b pb-2">
+          <Wifi className="h-4 w-4 text-primary" />
+          {t("wifi_access")}
+        </h2>
+
+        <label className="flex items-center justify-between rounded-lg border p-4 cursor-pointer hover:bg-muted/30 transition-colors">
+          <div>
+            <p className="text-sm font-medium">{t("enable_wifi_access")}</p>
+            <p className="text-xs text-muted-foreground">{t("enable_wifi_access_desc")}</p>
+          </div>
+          <input
+            type="checkbox"
+            {...register("wifiAccessEnabled")}
+            className="h-4 w-4 rounded border-input accent-primary cursor-pointer"
+          />
+        </label>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">{t("wifi_network_url")}</label>
+          <div className="flex gap-2">
+            <input
+              {...register("wifiNetworkUrl")}
+              type="url"
+              dir="ltr"
+              placeholder={detectedWifiUrl || "http://192.168.100.8:3000"}
+              className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 flex-1 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2 font-mono"
+            />
+            {effectiveWifiUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(effectiveWifiUrl);
+                  setCopiedWifiUrl(true);
+                  setTimeout(() => setCopiedWifiUrl(false), 2000);
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-medium hover:bg-accent transition-colors shrink-0"
+              >
+                {copiedWifiUrl ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedWifiUrl ? t("wifi_copied") : t("wifi_copy")}
+              </button>
+            )}
+          </div>
+          {wifiCandidates.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-xs text-muted-foreground">{t("wifi_detected_ips")}:</span>
+              {wifiCandidates.map((cand) => (
+                <button
+                  key={cand}
+                  type="button"
+                  onClick={() => setValue("wifiNetworkUrl", cand, { shouldDirty: true })}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-mono transition-colors ${
+                    wifiNetworkUrl === cand
+                      ? "border-primary bg-primary/10 text-primary font-semibold"
+                      : "hover:bg-accent text-muted-foreground"
+                  }`}
+                >
+                  {cand}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {wifiAccessEnabled && qrDataUrl && (
+          <div className="rounded-xl border bg-muted/20 p-4 flex flex-col sm:flex-row items-center gap-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={qrDataUrl}
+              alt="Shop Wi-Fi QR Code"
+              className="h-44 w-44 rounded-xl border bg-white p-2 shadow-sm shrink-0"
+            />
+            <div className="space-y-2 text-center sm:text-start min-w-0">
+              <p className="text-sm font-semibold">{t("wifi_qr_title")}</p>
+              <p className="text-xs text-muted-foreground">{t("wifi_qr_desc")}</p>
+              <p className="text-xs font-mono text-primary break-all" dir="ltr">
+                {effectiveWifiUrl}
+              </p>
+              <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
+                <a
+                  href={effectiveWifiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {t("wifi_open_link")}
+                </a>
+              </div>
+              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                {t("wifi_save_hint")}
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Image Storage */}

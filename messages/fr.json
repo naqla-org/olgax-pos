@@ -103,7 +103,10 @@
     "shortcut_escape": "Fermer la fenêtre / effacer la recherche",
     "shortcut_help": "Afficher cet aide-mémoire",
     "shortcut_hint": "Appuyez sur ? à tout moment pour afficher/masquer ce panneau",
-    "hold_prefix": "Attente"
+    "hold_prefix": "Attente",
+    "powered_by": "Propulsé par Naqla POS",
+    "payment_options": "Pourboire, taxe & paiement",
+    "cart_item_swipe_hint": "Cliquer pour la quantité · Glisser à droite pour note · Glisser à gauche pour supprimer"
   },
   "receipt": {
     "receipt": "Reçu",
@@ -468,7 +471,32 @@
     "user_create_failed": "Échec de la création de l'utilisateur",
     "user_updated": "Utilisateur mis à jour avec succès",
     "user_update_failed": "Échec de la mise à jour de l'utilisateur",
-    "save_changes": "Enregistrer les modifications"
+    "save_changes": "Enregistrer les modifications",
+    "user_phone": "Téléphone",
+    "reset_password_btn": "Réinitialiser le mot de passe",
+    "reset_password_title": "Générer un nouveau mot de passe",
+    "reset_password_desc": "Générer un mot de passe aléatoire fort pour {name}. Ses sessions actuelles seront déconnectées.",
+    "new_generated_password": "Nouveau mot de passe généré",
+    "copied": "Copié",
+    "copy": "Copier",
+    "share_password_hint": "Copiez et partagez ce mot de passe en toute sécurité. Il n'est affiché qu'une seule fois.",
+    "regenerate_password": "Régénérer le mot de passe",
+    "generate_password": "Générer un mot de passe",
+    "password_generated_success": "Nouveau mot de passe généré avec succès",
+    "password_generate_failed": "Échec de la génération du mot de passe",
+    "wifi_access": "Accès Wi-Fi du magasin",
+    "enable_wifi_access": "Activer l'accès sur le réseau Wi-Fi privé",
+    "enable_wifi_access_desc": "Autoriser les caissiers et employés connectés au Wi-Fi du magasin à ouvrir le TPV depuis leurs appareils.",
+    "wifi_network_url": "URL du réseau local",
+    "wifi_copied": "Copié",
+    "wifi_copy": "Copier le lien",
+    "wifi_detected_ips": "URL locales détectées",
+    "wifi_qr_title": "Scannez pour ouvrir le TPV sur le Wi-Fi",
+    "wifi_qr_desc": "Les employés connectés au même réseau Wi-Fi peuvent scanner ce QR code ou ouvrir le lien ci-dessous.",
+    "wifi_open_link": "Ouvrir le lien",
+    "wifi_save_hint": "Cliquez sur Enregistrer ci-dessous pour appliquer l'accès Wi-Fi.",
+    "wifi_access_blocked_title": "Accès Wi-Fi du magasin désactivé",
+    "wifi_access_blocked_desc": "Un administrateur doit activer l'accès Wi-Fi du magasin dans les paramètres avant la connexion sur le réseau local."
   },
   "common": {
     "save": "Enregistrer",
@@ -492,7 +520,8 @@
     "disabled": "Désactivé",
     "offline": "Hors ligne",
     "syncing": "Synchronisation",
-    "synced": "Synchronisé"
+    "synced": "Synchronisé",
+    "confirm": "Confirmer"
   },
   "profile": {
     "title": "Profil",
@@ -536,6 +565,8 @@
     "sign_in_failed": "Échec de la connexion",
     "show_password": "Afficher le mot de passe",
     "hide_password": "Masquer le mot de passe",
-    "footer": "Olgax POS — Point de vente open source"
+    "footer": "Naqla POS — Point de vente",
+    "email_or_phone": "E-mail ou téléphone",
+    "email_or_phone_placeholder": "admin@example.com ou +33600000000"
   }
 }

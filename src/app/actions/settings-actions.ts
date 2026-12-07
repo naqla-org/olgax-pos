@@ -45,6 +45,9 @@ export async function updateSettings(formData: FormData) {
     loyaltyEarnRate: parseFloatOrDefault(raw.loyaltyEarnRate, 1, 0),
     loyaltyRedeemValue: parseFloatOrDefault(raw.loyaltyRedeemValue, 100, 1),
     lowStockThreshold: parseIntOrDefault(raw.lowStockThreshold, 5, 0),
+    // Wi-Fi LAN Access
+    wifiAccessEnabled: raw.wifiAccessEnabled === "true",
+    wifiNetworkUrl: ((raw.wifiNetworkUrl as string) || "").trim() || null,
     // Storage
     storageProvider: (raw.storageProvider as string) || "local",
     storageRegion: ((raw.storageRegion as string) || "").trim() || null,

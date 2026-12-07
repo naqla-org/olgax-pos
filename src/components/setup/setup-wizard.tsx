@@ -133,7 +133,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
     <StepCard>
       <div className="px-8 py-10 text-center">
         <div className="text-5xl mb-4">🏪</div>
-        <h1 className="text-2xl font-bold text-[#0f2044] mb-2">Welcome to Olgax POS</h1>
+        <h1 className="text-2xl font-bold text-[#0f2044] mb-2">Welcome to Naqla POS</h1>
         <p className="text-gray-500 mb-8">
           Let&apos;s set up your store in just a few steps. No technical knowledge required.
         </p>
@@ -808,7 +808,7 @@ function StepDone({ adminEmail }: { adminEmail: string }) {
           ✓
         </div>
         <h2 className="text-2xl font-bold text-[#0f2044] mb-2">You&apos;re all set!</h2>
-        <p className="text-gray-500 mb-2">Your Olgax POS is ready to use.</p>
+        <p className="text-gray-500 mb-2">Your Naqla POS is ready to use.</p>
         {adminEmail && (
           <p className="text-sm text-gray-400 mb-8">
             Admin account:{" "}

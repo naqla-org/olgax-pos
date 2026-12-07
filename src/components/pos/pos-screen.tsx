@@ -3,12 +3,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
-import { useCartStore } from "@/store/cart";
+import { useCartStore, type CartItem } from "@/store/cart";
 import { cn } from "@/lib/utils";
 import { useSettings, useFormatCurrency } from "@/contexts/settings-context";
-import { Minus, Plus, Trash2, ClipboardList, MessageSquarePlus } from "lucide-react";
+import { ClipboardList, MessageSquarePlus, X } from "lucide-react";
 import { ProductSearch } from "./product-search";
 import { PaymentPanel, type CompletedSalePayload } from "./payment-panel";
+import { CartItemRow } from "./cart-item-row";
 import { CustomerCapture, type CustomerSummary } from "./customer-capture";
 import { HeldOrdersModal } from "./held-orders-modal";
 import { VoidItemModal } from "./void-item-modal";
@@ -21,6 +22,7 @@ import type { ReceiptData } from "@/components/receipt/receipt";
 
 export function POSScreen() {
   const t = useTranslations("pos");
+  const tc = useTranslations("common");
   const tr = useTranslations("receipt");
   const locale = useLocale();
   const { settings: businessSettings } = useSettings();
@@ -30,11 +32,16 @@ export function POSScreen() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [voidTargetId, setVoidTargetId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"search" | "cart">("search");
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [keypad, setKeypad] = useState<{ open: boolean; itemId: string; value: string }>({
     open: false,
     itemId: "",
     value: "1",
+  });
+  const [noteModal, setNoteModal] = useState<{ open: boolean; itemId: string; itemName: string; value: string }>({
+    open: false,
+    itemId: "",
+    itemName: "",
+    value: "",
   });
   const prevItemsLenRef = useRef(0);
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
@@ -44,10 +51,6 @@ export function POSScreen() {
 
   useEffect(() => {
     setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    setIsTouchDevice("ontouchstart" in window || navigator.maxTouchPoints > 0);
   }, []);
 
   const focusSearch = useCallback(() => {
@@ -75,18 +78,8 @@ export function POSScreen() {
     removeItem,
     updateQuantity,
     updateItemNotes,
-    subtotal,
-    discountValue,
-    taxAmount,
-    total,
     clearCart,
-    tipAmount,
   } = useCartStore();
-
-  const sub = subtotal();
-  const disc = discountValue();
-  const tax = taxAmount(taxRate);
-  const tot = total(taxRate);
 
   useEffect(() => {
     if (items.length > prevItemsLenRef.current && items.length > 0) {
@@ -95,7 +88,14 @@ export function POSScreen() {
     prevItemsLenRef.current = items.length;
   }, [items.length]);
 
-  const [noteOpenFor, setNoteOpenFor] = useState<string | null>(null);
+  function openNoteDialog(item: CartItem) {
+    setNoteModal({
+      open: true,
+      itemId: item.productId,
+      itemName: item.name,
+      value: item.notes ?? "",
+    });
+  }
 
   if (!isClient) {
     return (
@@ -215,148 +215,45 @@ export function POSScreen() {
         </div>
 
         {/* Cart items */}
-        <div className="flex-1 min-h-[12rem] overflow-y-auto p-4 space-y-2">
+        <div className="flex-1 min-h-[10rem] overflow-y-auto px-3 py-2.5 space-y-2">
           {items.length === 0 ? (
-            <div className="flex h-40 items-center justify-center text-muted-foreground text-sm">
+            <div className="flex h-36 items-center justify-center text-muted-foreground text-sm">
               {t("cart_empty")}
             </div>
           ) : (
             <AnimatePresence initial={false}>
-            {items.map((item) => (
-              <motion.div
-                key={item.productId}
-                layout
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.15, ease: "easeOut" }}
-                className="rounded-lg border overflow-hidden"
-              >
-                <div className="flex items-center gap-3 p-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{item.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatCurrency(item.price)} {t("each")}
-                    </p>
-                  </div>
-
-                  {/* Qty controls */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                      className="h-8 w-8 rounded border flex items-center justify-center hover:bg-accent transition-colors"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    {isTouchDevice ? (
-                      <button
-                        onClick={() => setKeypad({ open: true, itemId: item.productId, value: String(item.quantity) })}
-                        className="w-14 h-8 text-center text-sm font-medium border rounded px-1 bg-background hover:bg-accent active:scale-95 transition-all"
-                        aria-label="Quantity — tap to edit"
-                      >
-                        {item.quantity}
-                      </button>
-                    ) : (
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={item.quantity}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          if (!isNaN(val) && val > 0) updateQuantity(item.productId, val);
-                        }}
-                        onFocus={(e) => e.target.select()}
-                        className="w-14 text-center text-sm font-medium border rounded px-1 py-0.5 bg-background focus:outline-none focus:ring-1 focus:ring-ring [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        aria-label="Quantity"
-                      />
-                    )}
-                    <button
-                      onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      className="h-8 w-8 rounded border flex items-center justify-center hover:bg-accent transition-colors"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  {/* Line total */}
-                  <span className="text-sm font-semibold w-16 text-end shrink-0">
-                    {formatCurrency(item.price * item.quantity)}
-                  </span>
-
-                  {/* Note toggle */}
-                  <button
-                    onClick={() => setNoteOpenFor(noteOpenFor === item.productId ? null : item.productId)}
-                    className={`transition-colors ${
-                      item.notes ? "text-primary" : "text-muted-foreground hover:text-primary"
-                    }`}
-                    aria-label="Add note"
-                  >
-                    <MessageSquarePlus className="h-4 w-4" />
-                  </button>
-
-                  {/* Void item */}
-                  <button
-                    onClick={() => handleVoidItem(item.productId)}
-                    className="text-muted-foreground hover:text-destructive transition-colors"
-                    aria-label="Remove item"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-                {/* Inline notes */}
-                {noteOpenFor === item.productId && (
-                  <div className="px-3 pb-2">
-                    <input
-                      autoFocus
-                      type="text"
-                      value={item.notes}
-                      onChange={(e) => updateItemNotes(item.productId, e.target.value)}
-                      placeholder={t("add_note_placeholder")}
-                      className="w-full rounded border px-2 py-1 text-xs bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                      onKeyDown={(e) => e.key === "Enter" && setNoteOpenFor(null)}
-                    />
-                  </div>
-                )}
-              </motion.div>
-            ))}
+              {items.map((item) => (
+                <motion.div
+                  key={item.productId}
+                  layout
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.15, ease: "easeOut" }}
+                >
+                  <CartItemRow
+                    item={item}
+                    unitPriceFormatted={formatCurrency(item.price)}
+                    lineTotalFormatted={formatCurrency(item.price * item.quantity)}
+                    eachLabel={t("each")}
+                    swipeHintTitle={t("cart_item_swipe_hint")}
+                    onOpenKeypad={(picked) =>
+                      setKeypad({
+                        open: true,
+                        itemId: picked.productId,
+                        value: String(picked.quantity),
+                      })
+                    }
+                    onSwipeRemove={handleVoidItem}
+                    onSwipeNote={openNoteDialog}
+                  />
+                </motion.div>
+              ))}
             </AnimatePresence>
           )}
         </div>
 
-        {/* Order summary */}
-        <div className="shrink-0 border-t p-4 space-y-1 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{t("subtotal")}</span>
-            <span>{formatCurrency(sub)}</span>
-          </div>
-          {disc > 0 && (
-            <div className="flex justify-between text-green-600">
-              <span>{t("discount")}</span>
-              <span>−{formatCurrency(disc)}</span>
-            </div>
-          )}
-          {tax > 0 && (
-            <div className="flex justify-between text-muted-foreground">
-              <span>{t("tax")}</span>
-              <span>{formatCurrency(tax)}</span>
-            </div>
-          )}
-          {tipAmount > 0 && (
-            <div className="flex justify-between text-muted-foreground">
-              <span>{t("tip")}</span>
-              <span>{formatCurrency(tipAmount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between border-t pt-2 text-base font-bold">
-            <span>{t("total")}</span>
-            <span>{formatCurrency(tot)}</span>
-          </div>
-        </div>
-
-        {/* Payment */}
+        {/* Payment & Totals */}
         <PaymentPanel
           taxRate={taxRate}
           onClear={() => {
@@ -427,11 +324,13 @@ export function POSScreen() {
         onCancel={() => setConfirmClear(false)}
       />
 
-      {/* Numeric keypad for touch devices */}
+      {/* Numeric keypad calculator dialog */}
       <NumericKeypad
         open={keypad.open}
         value={keypad.value}
         label={items.find((i) => i.productId === keypad.itemId)?.name}
+        cancelLabel={tc("cancel")}
+        confirmLabel={tc("confirm")}
         onValueChange={(v) => setKeypad((k) => ({ ...k, value: v }))}
         onConfirm={() => {
           const val = parseFloat(keypad.value);
@@ -440,6 +339,68 @@ export function POSScreen() {
         }}
         onCancel={() => setKeypad({ open: false, itemId: "", value: "1" })}
       />
+
+      {/* Item comment/note dialog */}
+      {noteModal.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-xl border bg-background p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <MessageSquarePlus className="h-4 w-4 text-primary shrink-0" />
+                <h3 className="text-sm font-semibold truncate">{noteModal.itemName}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNoteModal({ open: false, itemId: "", itemName: "", value: "" })}
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={tc("close")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <textarea
+              autoFocus
+              rows={3}
+              value={noteModal.value}
+              onChange={(e) => setNoteModal((m) => ({ ...m, value: e.target.value }))}
+              placeholder={t("add_note_placeholder")}
+              className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  updateItemNotes(noteModal.itemId, noteModal.value.trim());
+                  setNoteModal({ open: false, itemId: "", itemName: "", value: "" });
+                } else if (e.key === "Escape") {
+                  setNoteModal({ open: false, itemId: "", itemName: "", value: "" });
+                }
+              }}
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setNoteModal({ open: false, itemId: "", itemName: "", value: "" })}
+                className="rounded-lg border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent transition-colors"
+              >
+                {tc("cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateItemNotes(noteModal.itemId, noteModal.value.trim());
+                  setNoteModal({ open: false, itemId: "", itemName: "", value: "" });
+                }}
+                className="rounded-lg bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                {tc("save")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Keyboard shortcuts modal */}
       {showShortcuts && (

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCartStore, PaymentMethod } from "@/store/cart";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { useRouter } from "next/navigation";
-import { PauseCircle, ClipboardList, SplitSquareHorizontal, X, Percent, RotateCcw, Star } from "lucide-react";
+import { PauseCircle, ClipboardList, SplitSquareHorizontal, X, Percent, RotateCcw, Star, ChevronDown } from "lucide-react";
 
 export interface CompletedSalePayload {
   id: string;
@@ -80,6 +80,7 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
   const [error, setError] = useState<string | null>(null);
   const [customTip, setCustomTip] = useState("");
   const [showTaxEdit, setShowTaxEdit] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [splitInput, setSplitInput] = useState<Record<PaymentMethod, string>>({ CASH: "", CARD: "", OTHER: "" });
 
   const methodLabel = (m: PaymentMethod) =>
@@ -229,272 +230,306 @@ export function PaymentPanel({ taxRate, onClear, onSaleComplete, onHoldOrders, c
   }
 
   return (
-    <div className="shrink-0 border-t p-4 space-y-3">
+    <div className="shrink-0 border-t p-3 space-y-2.5">
       {/* Hold / Recall row */}
       <div className="flex gap-2">
         <button
           onClick={handleHoldOrder}
           disabled={isEmpty || holdLoading}
-          className="flex-1 flex items-center justify-center gap-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:pointer-events-none transition-colors"
+          className="flex-1 flex items-center justify-center gap-1 rounded-md border py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:pointer-events-none transition-colors"
         >
           <PauseCircle className="h-3.5 w-3.5" />
           {holdLoading ? "..." : t("hold")}
         </button>
         <button
           onClick={onHoldOrders}
-          className="flex-1 flex items-center justify-center gap-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
+          className="flex-1 flex items-center justify-center gap-1 rounded-md border py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
         >
           <ClipboardList className="h-3.5 w-3.5" />
           {t("recall")}
         </button>
       </div>
 
-      {/* Tip row */}
-      {!isEmpty && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">{t("tip")}</span>
+      {/* Collapsible Tip, Tax, Loyalty & Payment config (closed by default) */}
+      <div className="rounded-md border bg-muted/20 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setOptionsOpen((v) => !v)}
+          aria-expanded={optionsOpen}
+          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-xs font-medium hover:bg-accent/50 transition-colors"
+        >
+          <span className="truncate">{t("payment_options")}</span>
+          <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-muted-foreground">
+            <span className="rounded bg-background border px-1.5 py-0.5 font-medium text-foreground">
+              {splitMode ? t("split") : methodLabel(paymentMethod)}
+            </span>
             {tipAmount > 0 && (
-              <button
-                onClick={() => { setTipAmount(0); setCustomTip(""); }}
-                className="text-xs text-muted-foreground hover:text-destructive"
-              >
-                {t("remove")}
-              </button>
-            )}
-          </div>
-          <div className="flex gap-1.5">
-            {TIP_PRESETS.map((p) => (
-              <button
-                key={p.label}
-                onClick={() => handleTipPreset(p.value)}
-                className={
-                  activeTipPct === p.value && customTip === ""
-                    ? "flex-1 rounded-md border-2 border-primary bg-primary/10 py-1.5 text-xs font-semibold text-primary"
-                    : "flex-1 rounded-md border py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
-                }
-              >
-                {p.label}
-              </button>
-            ))}
-            <input
-              type="number"
-              min={0}
-              step={0.01}
-              value={customTip}
-              onChange={(e) => handleCustomTip(e.target.value)}
-              placeholder={t("custom")}
-              className="w-20 rounded-md border px-2 py-1.5 text-xs text-center bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Tax override */}
-      {!isEmpty && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">{t("tax")}</span>
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={taxRateOverride === 0}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setTaxRate(0);
-                      setShowTaxEdit(false);
-                    } else {
-                      setTaxRate(null);
-                    }
-                  }}
-                  className="h-3 w-3 accent-primary"
-                />
-                {t("tax_exempt")}
-              </label>
-              <button
-                onClick={() => setShowTaxEdit((v) => !v)}
-                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-              >
-                <Percent className="h-3 w-3" />
-                {taxRateOverride !== null
-                  ? t("custom_pct", { pct: (taxRateOverride * 100).toFixed(0) })
-                  : t("default_pct", { pct: (taxRate * 100).toFixed(0) })}
-              </button>
-              {taxRateOverride !== null && (
-                <button
-                  onClick={() => { setTaxRate(null); setShowTaxEdit(false); }}
-                  className="text-muted-foreground hover:text-destructive"
-                  title={t("reset_default")}
-                >
-                  <RotateCcw className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-          {showTaxEdit && taxRateOverride !== 0 && (
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={0.5}
-                value={taxRateOverride !== null ? (taxRateOverride * 100) : (taxRate * 100)}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value);
-                  if (!isNaN(val) && val >= 0 && val <= 100) setTaxRate(val / 100);
-                }}
-                className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder={t("rate_pct")}
-              />
-              <span className="text-xs text-muted-foreground">%</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Loyalty Points */}
-      {!isEmpty && loyaltyInfo?.enabled && loyaltyInfo.points > 0 && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-              <Star className="h-3 w-3 text-yellow-500" /> {t("loyalty_points")}
-            </span>
-            <span className="text-xs font-semibold">
-              {t("pts_available", { points: loyaltyInfo.points })}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min={0}
-              max={loyaltyInfo.points}
-              step={loyaltyInfo.redeemValue}
-              value={loyaltyPointsUsed || ""}
-              onChange={(e) => setLoyaltyPointsUsed(parseInt(e.target.value) || 0)}
-              placeholder={t("points_to_redeem")}
-              className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            {loyaltyPointsUsed > 0 && (
-              <span className="text-xs text-green-600 font-medium">
-                -{formatCurrency(loyaltyDiscount)}
+              <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5 font-medium">
+                +{formatCurrency(tipAmount)}
               </span>
             )}
+            {taxRateOverride !== null && (
+              <span className="rounded bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-100 px-1.5 py-0.5 font-medium">
+                {taxRateOverride === 0 ? t("exempt") : `${(taxRateOverride * 100).toFixed(0)}%`}
+              </span>
+            )}
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${optionsOpen ? "rotate-180" : ""}`}
+            />
           </div>
-          <p className="text-[10px] text-muted-foreground">
-            {t("loyalty_rate_hint", {
-              earnRate: loyaltyInfo.earnRate,
-              redeemValue: loyaltyInfo.redeemValue,
-              unit: formatCurrency(1),
-            })}
-          </p>
-        </div>
-      )}
+        </button>
 
-      {/* Payment method / split toggle */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">{t("payment")}</span>
-          <button
-            onClick={() => {
-              if (splitMode) {
-                clearPaymentLines();
-                setSplitInput({ CASH: "", CARD: "", OTHER: "" });
-              } else {
-                setPaymentLine({ method: paymentMethod, amount: tot });
-                setSplitInput((prev) => ({ ...prev, [paymentMethod]: String(tot.toFixed(2)) }));
-              }
-            }}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            <SplitSquareHorizontal className="h-3.5 w-3.5" />
-            {splitMode ? t("single") : t("split")}
-          </button>
-        </div>
-
-        {splitMode ? (
-          <div className="space-y-2">
-            {PAYMENT_METHODS.map((method) => {
-              const line = paymentLines.find((p) => p.method === method);
-              return (
-                <div key={method} className="flex items-center gap-2">
-                  <span className={`w-16 rounded-md border text-center py-1.5 text-xs font-medium ${
-                    line ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
-                  }`}>
-                    {methodLabel(method)}
-                  </span>
+        {optionsOpen && (
+          <div className="border-t p-3 space-y-3 bg-background">
+            {/* Tip row */}
+            {!isEmpty && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t("tip")}</span>
+                  {tipAmount > 0 && (
+                    <button
+                      onClick={() => { setTipAmount(0); setCustomTip(""); }}
+                      className="text-xs text-muted-foreground hover:text-destructive"
+                    >
+                      {t("remove")}
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1.5">
+                  {TIP_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      onClick={() => handleTipPreset(p.value)}
+                      className={
+                        activeTipPct === p.value && customTip === ""
+                          ? "flex-1 rounded-md border-2 border-primary bg-primary/10 py-1.5 text-xs font-semibold text-primary"
+                          : "flex-1 rounded-md border py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
+                      }
+                    >
+                      {p.label}
+                    </button>
+                  ))}
                   <input
                     type="number"
                     min={0}
                     step={0.01}
-                    value={splitInput[method]}
-                    onChange={(e) => handleSplitInput(method, e.target.value)}
-                    placeholder="0.00"
-                    className="flex-1 rounded-md border px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                    value={customTip}
+                    onChange={(e) => handleCustomTip(e.target.value)}
+                    placeholder={t("custom")}
+                    className="w-20 rounded-md border px-2 py-1.5 text-xs text-center bg-background focus:outline-none focus:ring-2 focus:ring-ring"
                   />
-                  {line && (
-                    <button
-                      onClick={() => { removePaymentLine(method); setSplitInput((prev) => ({ ...prev, [method]: "" })); }}
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
                 </div>
-              );
-            })}
-            <div className="flex justify-between text-xs pt-1">
-              <span className="text-muted-foreground">
-                {t("remaining")}{" "}
-                <span className={splitRemaining > 0 ? "text-destructive font-semibold" : "text-green-600 font-semibold"}>
-                  {formatCurrency(splitRemaining)}
-                </span>
-              </span>
-              {change > 0 && (
-                <span className="text-green-600 font-medium">
-                  {t("change")}: {formatCurrency(change)}
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex gap-2">
-              {PAYMENT_METHODS.map((method) => (
-                <button
-                  key={method}
-                  onClick={() => setPaymentMethod(method)}
-                  className={
-                    paymentMethod === method
-                      ? "flex-1 rounded-md border-2 border-primary bg-primary/10 py-2 text-xs font-semibold text-primary"
-                      : "flex-1 rounded-md border py-2 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
-                  }
-                >
-                  {methodLabel(method)}
-                </button>
-              ))}
-            </div>
+              </div>
+            )}
 
-            {paymentMethod === "CASH" && (
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">{t("amount_tendered")}</label>
-                <input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  value={amountTendered || ""}
-                  onChange={(e) => setAmountTendered(parseFloat(e.target.value) || 0)}
-                  placeholder={formatCurrency(tot)}
-                  className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-                />
-                {change > 0 && (
-                  <p className="text-sm text-green-600 font-medium">
-                    {t("change")}: {formatCurrency(change)}
-                  </p>
+            {/* Tax override */}
+            {!isEmpty && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">{t("tax")}</span>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={taxRateOverride === 0}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setTaxRate(0);
+                            setShowTaxEdit(false);
+                          } else {
+                            setTaxRate(null);
+                          }
+                        }}
+                        className="h-3 w-3 accent-primary"
+                      />
+                      {t("tax_exempt")}
+                    </label>
+                    <button
+                      onClick={() => setShowTaxEdit((v) => !v)}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      <Percent className="h-3 w-3" />
+                      {taxRateOverride !== null
+                        ? t("custom_pct", { pct: (taxRateOverride * 100).toFixed(0) })
+                        : t("default_pct", { pct: (taxRate * 100).toFixed(0) })}
+                    </button>
+                    {taxRateOverride !== null && (
+                      <button
+                        onClick={() => { setTaxRate(null); setShowTaxEdit(false); }}
+                        className="text-muted-foreground hover:text-destructive"
+                        title={t("reset_default")}
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {showTaxEdit && taxRateOverride !== 0 && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.5}
+                      value={taxRateOverride !== null ? (taxRateOverride * 100) : (taxRate * 100)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val) && val >= 0 && val <= 100) setTaxRate(val / 100);
+                      }}
+                      className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                      placeholder={t("rate_pct")}
+                    />
+                    <span className="text-xs text-muted-foreground">%</span>
+                  </div>
                 )}
               </div>
             )}
-          </>
+
+            {/* Loyalty Points */}
+            {!isEmpty && loyaltyInfo?.enabled && loyaltyInfo.points > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <Star className="h-3 w-3 text-yellow-500" /> {t("loyalty_points")}
+                  </span>
+                  <span className="text-xs font-semibold">
+                    {t("pts_available", { points: loyaltyInfo.points })}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    max={loyaltyInfo.points}
+                    step={loyaltyInfo.redeemValue}
+                    value={loyaltyPointsUsed || ""}
+                    onChange={(e) => setLoyaltyPointsUsed(parseInt(e.target.value) || 0)}
+                    placeholder={t("points_to_redeem")}
+                    className="flex-1 rounded-md border bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  {loyaltyPointsUsed > 0 && (
+                    <span className="text-xs text-green-600 font-medium">
+                      -{formatCurrency(loyaltyDiscount)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  {t("loyalty_rate_hint", {
+                    earnRate: loyaltyInfo.earnRate,
+                    redeemValue: loyaltyInfo.redeemValue,
+                    unit: formatCurrency(1),
+                  })}
+                </p>
+              </div>
+            )}
+
+            {/* Payment method / split toggle */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">{t("payment")}</span>
+                <button
+                  onClick={() => {
+                    if (splitMode) {
+                      clearPaymentLines();
+                      setSplitInput({ CASH: "", CARD: "", OTHER: "" });
+                    } else {
+                      setPaymentLine({ method: paymentMethod, amount: tot });
+                      setSplitInput((prev) => ({ ...prev, [paymentMethod]: String(tot.toFixed(2)) }));
+                    }
+                  }}
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <SplitSquareHorizontal className="h-3.5 w-3.5" />
+                  {splitMode ? t("single") : t("split")}
+                </button>
+              </div>
+
+              {splitMode ? (
+                <div className="space-y-2">
+                  {PAYMENT_METHODS.map((method) => {
+                    const line = paymentLines.find((p) => p.method === method);
+                    return (
+                      <div key={method} className="flex items-center gap-2">
+                        <span className={`w-16 rounded-md border text-center py-1.5 text-xs font-medium ${
+                          line ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"
+                        }`}>
+                          {methodLabel(method)}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.01}
+                          value={splitInput[method]}
+                          onChange={(e) => handleSplitInput(method, e.target.value)}
+                          placeholder="0.00"
+                          className="flex-1 rounded-md border px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+                        />
+                        {line && (
+                          <button
+                            onClick={() => { removePaymentLine(method); setSplitInput((prev) => ({ ...prev, [method]: "" })); }}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div className="flex justify-between text-xs pt-1">
+                    <span className="text-muted-foreground">
+                      {t("remaining")}{" "}
+                      <span className={splitRemaining > 0 ? "text-destructive font-semibold" : "text-green-600 font-semibold"}>
+                        {formatCurrency(splitRemaining)}
+                      </span>
+                    </span>
+                    {change > 0 && (
+                      <span className="text-green-600 font-medium">
+                        {t("change")}: {formatCurrency(change)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    {PAYMENT_METHODS.map((method) => (
+                      <button
+                        key={method}
+                        onClick={() => setPaymentMethod(method)}
+                        className={
+                          paymentMethod === method
+                            ? "flex-1 rounded-md border-2 border-primary bg-primary/10 py-1.5 text-xs font-semibold text-primary"
+                            : "flex-1 rounded-md border py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent transition-colors"
+                        }
+                      >
+                        {methodLabel(method)}
+                      </button>
+                    ))}
+                  </div>
+
+                  {paymentMethod === "CASH" && (
+                    <div className="space-y-1">
+                      <label className="text-xs text-muted-foreground">{t("amount_tendered")}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.01}
+                        value={amountTendered || ""}
+                        onChange={(e) => setAmountTendered(parseFloat(e.target.value) || 0)}
+                        placeholder={formatCurrency(tot)}
+                        className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                      />
+                      {change > 0 && (
+                        <p className="text-xs text-green-600 font-medium">
+                          {t("change")}: {formatCurrency(change)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         )}
       </div>
 

@@ -14,7 +14,7 @@ const DEMO_RECEIPT = {
     paymentMethod: "CASH",
   },
   settings: {
-    name: "OLGAX POS",
+    name: "NAQLA POS",
     currency: "$",
     currencyDecimals: 2,
     taxName: "Tax",

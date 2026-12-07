@@ -20,6 +20,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     role: "CASHIER" as "ADMIN" | "CASHIER",
   });
@@ -52,7 +53,7 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
       }
 
       toast.success(t("user_created", { email: formData.email }));
-      setFormData({ name: "", email: "", password: "", role: "CASHIER" });
+      setFormData({ name: "", email: "", phone: "", password: "", role: "CASHIER" });
       onOpenChange(false);
       onUserCreated?.();
     } catch {
@@ -103,6 +104,18 @@ export function CreateUserForm({ open, onOpenChange, onUserCreated }: CreateUser
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
             />
             {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">{t("user_phone")}</label>
+            <input
+              type="tel"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              placeholder="+212600000000"
+              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
           </div>
 
           <div className="space-y-1.5">

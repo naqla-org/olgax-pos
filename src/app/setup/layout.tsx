@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Setup — Olgax POS",
-  description: "First-time setup wizard for Olgax POS",
+  title: "Setup — Naqla POS",
+  description: "First-time setup wizard for Naqla POS",
 };
 
 export default function SetupLayout({ children }: { children: ReactNode }) {
@@ -21,11 +21,11 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
       <header className="relative mb-8 text-center select-none">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/android-chrome-192x192.png"
-          alt="Olgax POS"
-          className="w-14 h-14 rounded-2xl shadow-md shadow-gray-200 mx-auto mb-3"
+          src="/naqla-logo.svg"
+          alt="Naqla POS"
+          className="w-14 h-14 rounded-2xl shadow-md shadow-gray-200 mx-auto mb-3 object-contain"
         />
-        <div className="text-[#0f2044] font-bold text-xl tracking-tight">Olgax POS</div>
+        <div className="text-[#0f2044] font-bold text-xl tracking-tight">Naqla POS</div>
         <p className="mt-0.5 text-gray-500 text-sm">Setup Wizard</p>
       </header>
       <div className="relative w-full">

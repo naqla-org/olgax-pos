@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { signOut } from "@/lib/auth-client";
+import { useSettings } from "@/contexts/settings-context";
 import { cn } from "@/lib/utils";
 
 interface AppSidebarProps {
@@ -41,9 +42,12 @@ export function AppSidebar({ user, onLinkClick }: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("nav");
+  const { settings } = useSettings();
   const role = user.role ?? "CASHIER";
   const [isSigningOut, setIsSigningOut] = useState(false);
 
+  const brandLogo = settings.logoUrl || "/naqla-logo.svg";
+  const brandName = settings.name?.trim() || "Naqla POS";
   const visibleNav = navItems.filter((item) => item.roles.includes(role));
 
   const handleSignOut = async () => {
@@ -68,12 +72,14 @@ export function AppSidebar({ user, onLinkClick }: AppSidebarProps) {
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/android-chrome-192x192.png"
-          alt="Olgax POS"
-          className="h-9 w-9 rounded-xl object-contain shrink-0"
+          src={brandLogo}
+          alt={brandName}
+          className="h-9 w-9 rounded-xl object-cover bg-white/10 shrink-0"
         />
-        <div className="flex flex-col leading-none">
-          <span className="text-sm font-bold tracking-tight text-sidebar-foreground">Olgax</span>
+        <div className="flex flex-col leading-none min-w-0">
+          <span className="text-sm font-bold tracking-tight text-sidebar-foreground truncate">
+            {brandName}
+          </span>
           <span className="text-[10px] font-semibold tracking-widest uppercase text-sidebar-primary">
             POS
           </span>

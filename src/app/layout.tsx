@@ -11,13 +11,14 @@ const RTL_LOCALES = ["ar", "he", "fa", "ur"];
 
 export const metadata: Metadata = {
   title: {
-    default: "Olgax POS",
-    template: "%s | Olgax POS",
+    default: "Naqla POS",
+    template: "%s | Naqla POS",
   },
   description: "Open-source, offline-capable Point of Sale for small businesses",
   manifest: "/manifest.json",
   icons: {
     icon: [
+      { url: "/naqla-logo.svg", type: "image/svg+xml" },
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon.ico" },
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Olgax POS",
+    title: "Naqla POS",
   },
 };
 

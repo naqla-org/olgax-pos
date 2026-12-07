@@ -103,7 +103,10 @@
     "shortcut_escape": "إغلاق النافذة / مسح البحث",
     "shortcut_help": "إظهار قائمة الاختصارات",
     "shortcut_hint": "اضغط ? في أي وقت لفتح أو إغلاق هذه اللوحة",
-    "hold_prefix": "تعليق"
+    "hold_prefix": "تعليق",
+    "powered_by": "مشغّل بواسطة Naqla POS",
+    "payment_options": "الإكرامية والضريبة والدفع",
+    "cart_item_swipe_hint": "انقر لتعديل الكمية · اسحب يميناً لإضافة ملاحظة · اسحب يساراً للحذف"
   },
   "receipt": {
     "receipt": "الإيصال",
@@ -468,7 +471,32 @@
     "user_create_failed": "فشل إنشاء المستخدم",
     "user_updated": "تم تحديث المستخدم بنجاح",
     "user_update_failed": "فشل تحديث المستخدم",
-    "save_changes": "حفظ التغييرات"
+    "save_changes": "حفظ التغييرات",
+    "user_phone": "رقم الهاتف",
+    "reset_password_btn": "إعادة تعيين كلمة المرور",
+    "reset_password_title": "إنشاء كلمة مرور جديدة",
+    "reset_password_desc": "إنشاء كلمة مرور عشوائية قوية للمستخدم {name}. سيتم تسجيل خروجه من الجلسات الحالية.",
+    "new_generated_password": "كلمة المرور الجديدة المُنشأة",
+    "copied": "تم النسخ",
+    "copy": "نسخ",
+    "share_password_hint": "انسخ كلمة المرور وشاركها مع المستخدم بشكل آمن. تُعرض مرة واحدة فقط.",
+    "regenerate_password": "إعادة توليد كلمة المرور",
+    "generate_password": "توليد كلمة مرور",
+    "password_generated_success": "تم إنشاء كلمة المرور الجديدة بنجاح",
+    "password_generate_failed": "فشل إنشاء كلمة مرور جديدة",
+    "wifi_access": "الوصول عبر شبكة واي فاي المحل",
+    "enable_wifi_access": "تفعيل الوصول عبر شبكة الواي فاي الخاصة",
+    "enable_wifi_access_desc": "السماح للكاشير والعاملين المتصلين بواي فاي المحل بفتح النظام من هواتفهم أو أجهزتهم اللوحية.",
+    "wifi_network_url": "رابط الشبكة المحلية",
+    "wifi_copied": "تم النسخ",
+    "wifi_copy": "نسخ الرابط",
+    "wifi_detected_ips": "الروابط المحلية المكتشفة",
+    "wifi_qr_title": "امسح الرمز لفتح نقطة البيع على واي فاي المحل",
+    "wifi_qr_desc": "يمكن للعاملين المتصلين بنفس شبكة الواي فاي مسح رمز QR هذا أو فتح الرابط أدناه.",
+    "wifi_open_link": "فتح الرابط",
+    "wifi_save_hint": "انقر على حفظ الإعدادات أدناه لتطبيق تغييرات الوصول عبر الواي فاي.",
+    "wifi_access_blocked_title": "الوصول عبر واي فاي المحل معطّل",
+    "wifi_access_blocked_desc": "يجب على المدير تفعيل خيار الوصول عبر شبكة الواي فاي من الإعدادات قبل تمكن العاملين من الاتصال عبر الشبكة المحلية."
   },
   "common": {
     "save": "حفظ",
@@ -492,7 +520,8 @@
     "disabled": "معطّل",
     "offline": "غير متصل",
     "syncing": "جارٍ المزامنة",
-    "synced": "متزامن"
+    "synced": "متزامن",
+    "confirm": "تأكيد"
   },
   "profile": {
     "title": "الملف الشخصي",
@@ -536,6 +565,8 @@
     "sign_in_failed": "فشل تسجيل الدخول",
     "show_password": "إظهار كلمة المرور",
     "hide_password": "إخفاء كلمة المرور",
-    "footer": "Olgax POS — نظام نقاط بيع مفتوح المصدر"
+    "footer": "Naqla POS — نظام نقاط البيع",
+    "email_or_phone": "البريد الإلكتروني أو رقم الهاتف",
+    "email_or_phone_placeholder": "admin@example.com أو 0600000000"
   }
 }

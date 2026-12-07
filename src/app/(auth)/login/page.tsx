@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { signIn } from "@/lib/auth-client";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,17 +17,27 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const result = await signIn.email({ email: email.trim(), password: password.trim() });
-
-    if (result.error) {
-      console.error("[login error]", result.error);
-      const msg = result.error.message ?? result.error.code ?? t("sign_in_failed");
-      setError(`${msg} (status: ${result.error.status ?? "?"})`);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          password: password.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data?.error?.message ?? data?.message ?? t("sign_in_failed");
+        setError(msg);
+        setLoading(false);
+        return;
+      }
+      window.location.href = "/pos";
+    } catch {
+      setError(t("sign_in_failed"));
       setLoading(false);
-      return;
     }
-
-    window.location.href = "/pos";
   }
 
   const inputClass =
@@ -50,30 +59,30 @@ export default function LoginPage() {
           <div className="flex flex-col items-center space-y-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/android-chrome-192x192.png"
-              alt="Olgax POS"
-              className="h-16 w-16 rounded-2xl shadow-md shadow-gray-200"
+              src="/naqla-logo.svg"
+              alt="Naqla POS"
+              className="h-16 w-16 rounded-2xl shadow-md shadow-gray-200 object-contain"
             />
             <div className="text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-[#0f2044]">Olgax POS</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-[#0f2044]">Naqla POS</h1>
               <p className="text-sm text-gray-500 mt-0.5">{t("sign_in_subtitle")}</p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                {t("email")}
+              <label htmlFor="identifier" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                {t("email_or_phone")}
               </label>
               <input
-                id="email"
-                type="email"
+                id="identifier"
+                type="text"
                 required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
                 className={inputClass}
-                placeholder="admin@example.com"
+                placeholder={t("email_or_phone_placeholder")}
               />
             </div>
 

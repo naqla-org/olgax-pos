@@ -3,43 +3,23 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Users } from "lucide-react";
-import { UsersTable } from "./users-table";
+import { UsersTable, type ManagedUser } from "./users-table";
 import { CreateUserForm } from "./create-user-form";
 
-interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: "ADMIN" | "CASHIER";
-  createdAt: Date;
-  emailVerified: boolean;
-}
-
 interface UsersClientProps {
-  initialUsers: User[];
+  initialUsers: ManagedUser[];
 }
 
 export function UsersClient({ initialUsers }: UsersClientProps) {
   const t = useTranslations("settings");
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<ManagedUser[]>(initialUsers);
   const [createOpen, setCreateOpen] = useState(false);
 
   function handleUserDeleted(userId: string) {
     setUsers((prev) => prev.filter((u) => u.id !== userId));
   }
 
-  function handleUserUpdated() {
-    fetch("/api/users")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.users) {
-          setUsers(data.users);
-        }
-      })
-      .catch(() => {});
-  }
-
-  function handleUserCreated() {
+  function refreshUsers() {
     fetch("/api/users")
       .then((res) => res.json())
       .then((data) => {
@@ -68,13 +48,13 @@ export function UsersClient({ initialUsers }: UsersClientProps) {
       <UsersTable
         users={users}
         onUserDeleted={handleUserDeleted}
-        onUserUpdated={handleUserUpdated}
+        onUserUpdated={refreshUsers}
       />
 
       <CreateUserForm
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onUserCreated={handleUserCreated}
+        onUserCreated={refreshUsers}
       />
     </>
   );

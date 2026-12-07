@@ -121,6 +121,7 @@ export function ProductSearch() {
       name: product.name,
       price: product.price,
       stock: product.stock,
+      imageUrl: product.imageUrl ?? null,
     });
     setQuery("");
     setResults([]);

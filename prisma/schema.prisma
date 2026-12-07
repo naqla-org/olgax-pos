@@ -39,6 +39,7 @@ model User {
   id            String    @id @default(cuid())
   name          String
   email         String    @unique
+  phone         String?   @unique
   emailVerified Boolean   @default(false)
   image         String?
   role          Role      @default(CASHIER)
@@ -302,6 +303,8 @@ model BusinessSettings {
   storageAccessKey String?
   storageSecretKey String?
   storagePublicUrl String?
+  wifiAccessEnabled Boolean @default(false)
+  wifiNetworkUrl    String?
   setupComplete    Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

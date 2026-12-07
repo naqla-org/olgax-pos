@@ -13,6 +13,7 @@ interface EditUserFormProps {
     id: string;
     name: string | null;
     email: string;
+    phone?: string | null;
     role: "ADMIN" | "CASHIER";
   };
   onSuccess?: () => void;
@@ -30,6 +31,7 @@ export function EditUserForm({
   const [formData, setFormData] = useState({
     name: user.name || "",
     email: user.email,
+    phone: user.phone || "",
     role: user.role,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,6 +41,7 @@ export function EditUserForm({
       setFormData({
         name: user.name || "",
         email: user.email,
+        phone: user.phone || "",
         role: user.role,
       });
       setErrors({});
@@ -71,11 +74,6 @@ export function EditUserForm({
       }
 
       toast.success(t("user_updated"));
-      setFormData({
-        name: user.name || "",
-        email: user.email,
-        role: user.role,
-      });
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
@@ -128,6 +126,22 @@ export function EditUserForm({
             />
             {errors.email && (
               <p className="text-xs text-destructive mt-1">{errors.email}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1.5">{t("user_phone")}</label>
+            <input
+              type="tel"
+              value={formData.phone}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, phone: e.target.value }))
+              }
+              placeholder="+212600000000"
+              className="w-full px-3 py-2 rounded-lg border bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            {errors.phone && (
+              <p className="text-xs text-destructive mt-1">{errors.phone}</p>
             )}
           </div>
 

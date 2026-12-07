@@ -18,7 +18,7 @@ export default function ProfilePage() {
     return <div className="p-4">{tc("loading")}</div>;
   }
 
-  const displayUser = session.user;
+  const displayUser = session.user as typeof session.user & { phone?: string | null };
 
   return (
     <div className="p-4 sm:p-6 max-w-4xl space-y-6">
@@ -49,6 +49,11 @@ export default function ProfilePage() {
           <div>
             <label className="text-sm font-medium text-muted-foreground">{t("email")}</label>
             <p className="text-base font-medium">{displayUser.email}</p>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">{ts("user_phone")}</label>
+            <p className="text-base font-medium font-mono">{displayUser.phone || "—"}</p>
           </div>
 
           <div>

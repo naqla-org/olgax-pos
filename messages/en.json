@@ -103,7 +103,10 @@
     "shortcut_escape": "Close modal / clear search",
     "shortcut_help": "Show this cheat sheet",
     "shortcut_hint": "Press ? anytime to toggle this panel",
-    "hold_prefix": "Hold"
+    "hold_prefix": "Hold",
+    "powered_by": "Powered by Naqla POS",
+    "payment_options": "Tip, Tax & Payment",
+    "cart_item_swipe_hint": "Click to edit quantity · Swipe right to add note · Swipe left to remove"
   },
   "receipt": {
     "receipt": "Receipt",
@@ -468,7 +471,32 @@
     "user_create_failed": "Failed to create user",
     "user_updated": "User updated successfully",
     "user_update_failed": "Failed to update user",
-    "save_changes": "Save Changes"
+    "save_changes": "Save Changes",
+    "user_phone": "Phone",
+    "reset_password_btn": "Reset Password",
+    "reset_password_title": "Generate New Password",
+    "reset_password_desc": "Generate a strong random password for {name}. Their current sessions will be signed out.",
+    "new_generated_password": "New Generated Password",
+    "copied": "Copied",
+    "copy": "Copy",
+    "share_password_hint": "Copy and share this password securely with the user. It is only shown once.",
+    "regenerate_password": "Regenerate Password",
+    "generate_password": "Generate Password",
+    "password_generated_success": "New password generated successfully",
+    "password_generate_failed": "Failed to generate new password",
+    "wifi_access": "Shop Wi-Fi Access",
+    "enable_wifi_access": "Activate private Wi-Fi network access",
+    "enable_wifi_access_desc": "Allow cashiers and workers on the shop Wi-Fi to access the POS from phones or tablets.",
+    "wifi_network_url": "Local Network URL",
+    "wifi_copied": "Copied",
+    "wifi_copy": "Copy URL",
+    "wifi_detected_ips": "Detected local URLs",
+    "wifi_qr_title": "Scan to open POS on shop Wi-Fi",
+    "wifi_qr_desc": "Workers connected to the same Wi-Fi network can scan this QR code or open the URL below.",
+    "wifi_open_link": "Open URL",
+    "wifi_save_hint": "Click Save Settings below to apply Wi-Fi access changes.",
+    "wifi_access_blocked_title": "Shop Wi-Fi Access is Disabled",
+    "wifi_access_blocked_desc": "An administrator must enable Shop Wi-Fi Access in Settings before workers can connect over the local network."
   },
   "common": {
     "save": "Save",
@@ -492,7 +520,8 @@
     "disabled": "Disabled",
     "offline": "Offline",
     "syncing": "Syncing",
-    "synced": "Synced"
+    "synced": "Synced",
+    "confirm": "Confirm"
   },
   "profile": {
     "title": "Profile",
@@ -536,6 +565,8 @@
     "sign_in_failed": "Sign-in failed",
     "show_password": "Show password",
     "hide_password": "Hide password",
-    "footer": "Olgax POS — Open Source Point of Sale"
+    "footer": "Naqla POS — Point of Sale",
+    "email_or_phone": "Email or Phone",
+    "email_or_phone_placeholder": "admin@example.com or +212600000000"
   }
 }
