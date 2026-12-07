@@ -11,6 +11,8 @@ interface ReceiptModalShellProps {
   titleClassName?: string;
   extraActions?: React.ReactNode;
   bodyClassName?: string;
+  printLabel?: string;
+  closeLabel?: string;
   onPrint?: () => void;
   onClose: () => void;
   children: React.ReactNode;
@@ -27,6 +29,8 @@ export function ReceiptModalShell({
   titleClassName,
   extraActions,
   bodyClassName,
+  printLabel = "Print",
+  closeLabel = "Close",
   onPrint,
   onClose,
   children,
@@ -109,11 +113,11 @@ export function ReceiptModalShell({
               className="bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors"
             >
               <Printer className="h-3.5 w-3.5" />
-              Print
+              {printLabel}
             </button>
             <button
               onClick={onClose}
-              aria-label="Close"
+              aria-label={closeLabel}
               className="hover:bg-accent rounded p-1 transition-colors"
             >
               <X className="h-4 w-4" />

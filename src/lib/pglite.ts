@@ -6,6 +6,7 @@
  */
 
 import type { PGlite } from "@electric-sql/pglite";
+import { fuzzyRankProducts } from "@/lib/fuzzy";
 
 let instance: PGlite | null = null;
 let initPromise: Promise<PGlite> | null = null;
@@ -132,7 +133,6 @@ export async function searchProductsOffline(query: string): Promise<
   }[]
 > {
   const db = await getPGlite();
-  const like = `%${query.toLowerCase()}%`;
   const result = await db.query<{
     id: string;
     name: string;
@@ -144,11 +144,8 @@ export async function searchProductsOffline(query: string): Promise<
   }>(
     `SELECT id, name, sku, barcode, price, stock, category
      FROM products_cache
-     WHERE LOWER(name) LIKE $1
-        OR LOWER(COALESCE(sku, '')) LIKE $1
-        OR LOWER(COALESCE(barcode, '')) LIKE $1
-     LIMIT 20`,
-    [like]
+     ORDER BY name ASC
+     LIMIT 500`
   );
-  return result.rows;
+  return fuzzyRankProducts(query, result.rows).slice(0, 20);
 }

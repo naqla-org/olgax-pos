@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { X, RotateCcw } from "lucide-react";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { RefundReceiptModal } from "@/components/receipt/refund-receipt-modal";
@@ -34,6 +34,8 @@ interface RefundModalProps {
 export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: RefundModalProps) {
   const t = useTranslations("sales");
   const tc = useTranslations("common");
+  const tr = useTranslations("receipt");
+  const locale = useLocale();
   const formatCurrency = useFormatCurrency();
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(items.map((i) => i.id)));
@@ -114,6 +116,29 @@ export function RefundModal({ saleId, saleTotal, saleTax, items, onClose }: Refu
         refundTotal={committedTotal}
         taxAmount={committedTax}
         reason={committedReason || undefined}
+        locale={locale}
+        labels={{
+          previewTitle: tr("preview_title"),
+          refundReceiptTitle: tr("refund_receipt"),
+          refundStamp: tr("refund"),
+          thermal: tr("thermal"),
+          thermalTitle: tr("thermal_title"),
+          print: tr("print"),
+          close: tr("close"),
+          saleNumber: tr("sale_number"),
+          forCustomer: tr("for_customer"),
+          reasonPrefix: tr("reason_prefix"),
+          subtotal: tr("subtotal"),
+          discount: tr("discount"),
+          tip: tr("tip"),
+          total: tr("total"),
+          payment: tr("payment"),
+          tendered: tr("tendered"),
+          change: tr("change"),
+          cash: tr("cash"),
+          card: tr("card"),
+          other: tr("other"),
+        }}
       />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

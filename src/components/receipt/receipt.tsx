@@ -31,25 +31,91 @@ export interface ReceiptSettings {
   receiptFooter: string;
 }
 
+export interface ReceiptLabels {
+  previewTitle: string;
+  refundReceiptTitle: string;
+  refundStamp: string;
+  thermal: string;
+  thermalTitle: string;
+  print: string;
+  close: string;
+  saleNumber: string;
+  forCustomer: string;
+  reasonPrefix: string;
+  subtotal: string;
+  discount: string;
+  tip: string;
+  total: string;
+  payment: string;
+  tendered: string;
+  change: string;
+  cash: string;
+  card: string;
+  other: string;
+}
+
+export const DEFAULT_RECEIPT_LABELS: ReceiptLabels = {
+  previewTitle: "Receipt Preview",
+  refundReceiptTitle: "Refund Receipt",
+  refundStamp: "REFUND",
+  thermal: "Thermal",
+  thermalTitle: "Thermal print (Web Serial)",
+  print: "Print",
+  close: "Close",
+  saleNumber: "Sale #",
+  forCustomer: "For:",
+  reasonPrefix: "Reason:",
+  subtotal: "Subtotal",
+  discount: "Discount",
+  tip: "Tip",
+  total: "TOTAL",
+  payment: "Payment",
+  tendered: "Tendered",
+  change: "Change",
+  cash: "CASH",
+  card: "CARD",
+  other: "OTHER",
+};
+
 interface ReceiptProps {
   data: ReceiptData;
   settings: ReceiptSettings;
+  labels?: Partial<ReceiptLabels>;
+  locale?: string;
 }
 
 function fmt(amount: number, currency = "$", decimals = 2) {
   return `${currency}${amount.toFixed(decimals)}`;
 }
 
-export function Receipt({ data, settings }: ReceiptProps) {
+export function Receipt({ data, settings, labels: customLabels, locale }: ReceiptProps) {
+  const l: ReceiptLabels = { ...DEFAULT_RECEIPT_LABELS, ...customLabels };
   const c = settings.currency;
   const d = settings.currencyDecimals;
   const now = data.createdAt ?? new Date();
+  const isRtl = locale === "ar";
+
+  const translateMethod = (method: string) => {
+    switch (method.toUpperCase()) {
+      case "CASH":
+        return l.cash;
+      case "CARD":
+        return l.card;
+      case "OTHER":
+        return l.other;
+      case "REFUND":
+        return l.refundStamp;
+      default:
+        return method;
+    }
+  };
 
   return (
     <div
       id="receipt-print"
+      dir={isRtl ? "rtl" : "ltr"}
       className="font-mono text-xs w-72 mx-auto bg-white text-black p-4 print:w-full print:text-[10pt] print:p-0"
-      style={{ fontFamily: "monospace" }}
+      style={{ fontFamily: isRtl ? "inherit" : "monospace" }}
     >
       {/* Header */}
       <div className="text-center mb-3">
@@ -68,16 +134,18 @@ export function Receipt({ data, settings }: ReceiptProps) {
 
       {/* Date & Sale ID */}
       <div className="flex justify-between text-[10px] mb-2">
-        <span>{now.toLocaleDateString()}</span>
-        <span>{now.toLocaleTimeString()}</span>
+        <span>{now.toLocaleDateString(locale)}</span>
+        <span>{now.toLocaleTimeString(locale)}</span>
       </div>
       {data.saleId && (
         <p className="text-[10px] text-center mb-2">
-          Sale #{data.saleId.slice(-8).toUpperCase()}
+          {l.saleNumber}{data.saleId.slice(-8).toUpperCase()}
         </p>
       )}
       {data.customerName && (
-        <p className="text-[10px] text-center mb-2">For: {data.customerName}</p>
+        <p className="text-[10px] text-center mb-2">
+          {data.paymentMethod === "REFUND" ? data.customerName : `${l.forCustomer} ${data.customerName}`}
+        </p>
       )}
 
       <div className="border-t border-dashed border-black my-2" />
@@ -87,16 +155,16 @@ export function Receipt({ data, settings }: ReceiptProps) {
         {data.items.map((item, i) => (
           <div key={i}>
             <div className="flex justify-between">
-              <span className="flex-1 truncate pr-2">{item.name}</span>
+              <span className="flex-1 truncate pe-2">{item.name}</span>
               <span>{fmt(item.total, c, d)}</span>
             </div>
             {item.quantity > 1 && (
-              <div className="text-[10px] text-gray-500 pl-2">
+              <div className="text-[10px] text-gray-500 ps-2">
                 {item.quantity} × {fmt(item.price, c, d)}
               </div>
             )}
             {item.notes && (
-              <div className="text-[10px] text-gray-500 pl-2 italic">{item.notes}</div>
+              <div className="text-[10px] text-gray-500 ps-2 italic">{item.notes}</div>
             )}
           </div>
         ))}
@@ -107,12 +175,12 @@ export function Receipt({ data, settings }: ReceiptProps) {
       {/* Totals */}
       <div className="space-y-0.5 mb-2">
         <div className="flex justify-between">
-          <span>Subtotal</span>
+          <span>{l.subtotal}</span>
           <span>{fmt(data.subtotal, c, d)}</span>
         </div>
         {data.discountAmount > 0 && (
           <div className="flex justify-between">
-            <span>Discount</span>
+            <span>{l.discount}</span>
             <span>-{fmt(data.discountAmount, c, d)}</span>
           </div>
         )}
@@ -124,12 +192,12 @@ export function Receipt({ data, settings }: ReceiptProps) {
         )}
         {data.tipAmount != null && data.tipAmount > 0 && (
           <div className="flex justify-between">
-            <span>Tip</span>
+            <span>{l.tip}</span>
             <span>{fmt(data.tipAmount, c, d)}</span>
           </div>
         )}
         <div className="flex justify-between font-bold text-sm border-t border-black pt-1 mt-1">
-          <span>TOTAL</span>
+          <span>{l.total}</span>
           <span>{fmt(data.total, c, d)}</span>
         </div>
       </div>
@@ -139,25 +207,25 @@ export function Receipt({ data, settings }: ReceiptProps) {
         {data.paymentLines && data.paymentLines.length > 0 ? (
           data.paymentLines.map((line, i) => (
             <div key={i} className="flex justify-between">
-              <span>{line.method}</span>
+              <span>{translateMethod(line.method)}</span>
               <span>{fmt(line.amount, c, d)}</span>
             </div>
           ))
         ) : (
           <div className="flex justify-between">
-            <span>Payment</span>
-            <span>{data.paymentMethod}</span>
+            <span>{l.payment}</span>
+            <span>{translateMethod(data.paymentMethod)}</span>
           </div>
         )}
         {data.amountTendered != null && data.amountTendered > 0 && !data.paymentLines?.length && (
           <div className="flex justify-between">
-            <span>Tendered</span>
+            <span>{l.tendered}</span>
             <span>{fmt(data.amountTendered, c, d)}</span>
           </div>
         )}
         {data.changeDue != null && data.changeDue > 0 && (
           <div className="flex justify-between">
-            <span>Change</span>
+            <span>{l.change}</span>
             <span>{fmt(data.changeDue, c, d)}</span>
           </div>
         )}

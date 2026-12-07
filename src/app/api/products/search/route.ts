@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { fuzzyRankProducts } from "@/lib/fuzzy";
 
 // Explicit field allow-list — never expose cost, supplierId, or timestamps
 // to this client-facing endpoint.
@@ -39,21 +40,18 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const products = await prisma.product.findMany({
-    where: {
-      active: true,
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { sku: { contains: q, mode: "insensitive" } },
-        { barcode: { equals: q } },
-      ],
-    },
+  // Fetch active catalog and rank with fuzzy matching so minor typos
+  // (e.g. "cofe" -> "Coffee", "mufin" -> "Muffin") still match accurately.
+  const allActive = await prisma.product.findMany({
+    where: { active: true },
     select: PRODUCT_SELECT,
-    take,
     orderBy: { name: "asc" },
+    take: 500,
   });
 
+  const ranked = fuzzyRankProducts(q, allActive).slice(0, take);
+
   return NextResponse.json(
-    products.map((p: typeof products[number]) => ({ ...p, price: parseFloat(p.price.toString()) }))
+    ranked.map((p: typeof ranked[number]) => ({ ...p, price: parseFloat(p.price.toString()) }))
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Receipt } from "@/components/receipt/receipt";
+import { Receipt, DEFAULT_RECEIPT_LABELS, type ReceiptLabels } from "@/components/receipt/receipt";
 import { ReceiptModalShell } from "@/components/receipt/receipt-modal-shell";
 
 interface RefundItem {
@@ -19,6 +19,8 @@ interface RefundReceiptModalProps {
   refundTotal: number;
   taxAmount: number;
   reason?: string;
+  labels?: Partial<ReceiptLabels>;
+  locale?: string;
 }
 
 interface ReceiptSettings {
@@ -47,7 +49,10 @@ export function RefundReceiptModal({
   refundTotal,
   taxAmount,
   reason,
+  labels: customLabels,
+  locale,
 }: RefundReceiptModalProps) {
+  const l: ReceiptLabels = { ...DEFAULT_RECEIPT_LABELS, ...customLabels };
   const [settings, setSettings] = useState<ReceiptSettings>(FALLBACK_SETTINGS);
 
   useEffect(() => {
@@ -66,16 +71,18 @@ export function RefundReceiptModal({
     taxAmount,
     total: refundTotal + taxAmount,
     paymentMethod: "REFUND",
-    customerName: reason ? `Reason: ${reason}` : undefined,
+    customerName: reason ? `${l.reasonPrefix} ${reason}` : undefined,
   };
 
   return (
     <ReceiptModalShell
       open={open}
       overlayId="refund-receipt-overlay"
-      title="Refund Receipt"
+      title={l.refundReceiptTitle}
       titleClassName="text-destructive"
       bodyClassName="relative"
+      printLabel={l.print}
+      closeLabel={l.close}
       onClose={onClose}
     >
       {/* REFUND diagonal stamp */}
@@ -84,10 +91,10 @@ export function RefundReceiptModal({
         aria-hidden
       >
         <span className="text-5xl font-black text-destructive tracking-widest rotate-[-35deg]">
-          REFUND
+          {l.refundStamp}
         </span>
       </div>
-      <Receipt data={receiptData} settings={settings} />
+      <Receipt data={receiptData} settings={settings} labels={l} locale={locale} />
     </ReceiptModalShell>
   );
 }

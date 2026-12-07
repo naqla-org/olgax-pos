@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCartStore } from "@/store/cart";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ import type { ReceiptData } from "@/components/receipt/receipt";
 
 export function POSScreen() {
   const t = useTranslations("pos");
+  const tr = useTranslations("receipt");
+  const locale = useLocale();
   const { settings: businessSettings } = useSettings();
   const formatCurrency = useFormatCurrency();
   const taxRate = businessSettings.taxRate;
@@ -387,6 +389,29 @@ export function POSScreen() {
           onClose={() => setReceiptData(null)}
           data={receiptData}
           settings={businessSettings}
+          locale={locale}
+          labels={{
+            previewTitle: tr("preview_title"),
+            refundReceiptTitle: tr("refund_receipt"),
+            refundStamp: tr("refund"),
+            thermal: tr("thermal"),
+            thermalTitle: tr("thermal_title"),
+            print: tr("print"),
+            close: tr("close"),
+            saleNumber: tr("sale_number"),
+            forCustomer: tr("for_customer"),
+            reasonPrefix: tr("reason_prefix"),
+            subtotal: tr("subtotal"),
+            discount: tr("discount"),
+            tip: tr("tip"),
+            total: tr("total"),
+            payment: tr("payment"),
+            tendered: tr("tendered"),
+            change: tr("change"),
+            cash: tr("cash"),
+            card: tr("card"),
+            other: tr("other"),
+          }}
         />
       )}
 

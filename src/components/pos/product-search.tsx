@@ -2,12 +2,13 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Search, Plus, AlertTriangle } from "lucide-react";
+import { Search, Plus, AlertTriangle, Image as ImageIcon } from "lucide-react";
 import { useCartStore } from "@/store/cart";
 import { cn } from "@/lib/utils";
 import { useFormatCurrency } from "@/contexts/settings-context";
 import { toast } from "sonner";
 import { getDeviceSettings, playErrorBeep } from "@/hooks/use-device-settings";
+import { fuzzyRankProducts } from "@/lib/fuzzy";
 
 interface ProductResult {
   id: string;
@@ -67,14 +68,15 @@ export function ProductSearch() {
           cache: "no-store",
         });
         const data = await res.json();
-        setResults(data);
+        setResults(Array.isArray(data) ? data : []);
       }
     } catch {
-      setResults([]);
+      // Fallback to client-side fuzzy matching on loaded products
+      setResults(fuzzyRankProducts(q, allProducts).slice(0, 20));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [allProducts]);
 
   // Show toast when barcode scan returns no result
   const prevResultsRef = useRef<ProductResult[]>([]);
@@ -99,13 +101,17 @@ export function ProductSearch() {
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const val = e.target.value;
     setQuery(val);
+    // Provide instant fuzzy matches from already-loaded grid items while server query runs
+    if (val.trim()) {
+      setResults(fuzzyRankProducts(val, allProducts).slice(0, 20));
+    } else {
+      setResults([]);
+    }
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    // Barcode scanners type very fast (< 30ms between keystrokes).
-    // Use a short debounce so the search fires immediately after the scanner finishes.
     const now = Date.now();
     const timeSinceLast = now - lastKeypressRef.current;
     lastKeypressRef.current = now;
-    const delay = timeSinceLast < 30 ? 50 : 250;
+    const delay = timeSinceLast < 30 ? 50 : 200;
     debounceRef.current = setTimeout(() => search(val), delay);
   }
 
@@ -151,11 +157,13 @@ export function ProductSearch() {
       {/* Search results */}
       {showSearchResults && (
         <div className="shrink-0">
-          {loading && (
+          {loading && results.length === 0 && (
             <p className="text-xs text-muted-foreground px-1 py-2">{t("searching")}</p>
           )}
           {!loading && results.length === 0 && (
-            <p className="text-xs text-muted-foreground px-1 py-2">{t("no_products_found")}</p>
+            <div className="rounded-md border border-dashed bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+              {t("no_products_matching", { query: query.trim() })}
+            </div>
           )}
           {results.length > 0 && (
             <div className="rounded-md border bg-card divide-y overflow-hidden">
@@ -166,13 +174,17 @@ export function ProductSearch() {
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-accent transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {p.imageUrl && (
+                    {p.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={p.imageUrl}
                         alt={p.name}
-                        className="h-9 w-9 shrink-0 rounded-md border object-cover"
+                        className="h-12 w-12 shrink-0 rounded-md border object-cover"
                       />
+                    ) : (
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border bg-muted">
+                        <ImageIcon className="h-5 w-5 text-muted-foreground/50" />
+                      </div>
                     )}
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{p.name}</p>
@@ -200,9 +212,9 @@ export function ProductSearch() {
       {!showSearchResults && (
         <div className="flex-1 overflow-y-auto">
           {gridLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-20 rounded-lg border bg-muted animate-pulse" />
+                <div key={i} className="aspect-square rounded-lg border bg-muted animate-pulse" />
               ))}
             </div>
           ) : allProducts.length === 0 ? (
@@ -210,35 +222,37 @@ export function ProductSearch() {
               {t("no_products_catalog")}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {allProducts.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => handleSelect(p)}
                   disabled={p.stock === 0}
                   className={cn(
-                    "relative flex flex-col justify-between rounded-lg border p-3 text-start transition-all min-h-[4.5rem]",
+                    "relative flex flex-col justify-between rounded-lg border p-2.5 text-start transition-all",
                     p.stock === 0
                       ? "opacity-50 cursor-not-allowed bg-muted"
                       : "hover:bg-accent hover:border-primary/30 active:scale-[0.98] cursor-pointer bg-card"
                   )}
                 >
-                  <div className="flex w-full items-start justify-between gap-1">
+                  <div className="aspect-square w-full overflow-hidden rounded-md bg-muted flex items-center justify-center">
+                    {p.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="h-10 w-10 text-muted-foreground/30" />
+                    )}
+                  </div>
+                  <div className="flex w-full items-start justify-between gap-1 mt-2">
                     <p className="text-xs font-semibold leading-tight line-clamp-2 flex-1">
                       {p.name}
                     </p>
                     <Plus className="h-3.5 w-3.5 shrink-0 text-muted-foreground mt-0.5" />
                   </div>
-                  {p.imageUrl ? (
-                    <div className="mt-1.5 w-full overflow-hidden rounded-md bg-muted">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        className="h-20 w-full object-cover"
-                      />
-                    </div>
-                  ) : null}
                   <div className="flex w-full items-end justify-between mt-1.5">
                     <span className="text-sm font-bold text-primary">
                       {formatCurrency(p.price)}

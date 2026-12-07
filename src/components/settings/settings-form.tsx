@@ -1,18 +1,30 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
+import { Upload, Image as ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { updateSettings } from "@/app/actions/settings-actions";
 import { setLocale } from "@/app/actions/locale-actions";
+import { useSettings } from "@/contexts/settings-context";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
 const settingsSchema = z.object({
   name: z.string().min(1, "Business name is required"),
-  logoUrl: z.string().url().optional().or(z.literal("")),
+  logoUrl: z
+    .string()
+    .refine(
+      (val) =>
+        val === "" ||
+        (val.startsWith("/") && !val.startsWith("//")) ||
+        /^https?:\/\/\S+$/i.test(val),
+      "Invalid logo URL"
+    )
+    .optional(),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color"),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color"),
   currency: z.string().min(1).max(5),
@@ -20,7 +32,7 @@ const settingsSchema = z.object({
   taxRate: z.number().min(0).max(100),
   taxName: z.string().min(1),
   receiptFooter: z.string().max(500),
-  language: z.string().min(2).max(10),
+  language: z.enum(["en", "fr", "ar"]),
   loyaltyEnabled: z.boolean().optional(),
   loyaltyEarnRate: z.number().min(0),
   loyaltyRedeemValue: z.number().min(1),
@@ -44,7 +56,7 @@ type SettingsFormValues = {
   taxRate: number;
   taxName: string;
   receiptFooter: string;
-  language: string;
+  language: "en" | "fr" | "ar";
   loyaltyEnabled?: boolean;
   loyaltyEarnRate: number;
   loyaltyRedeemValue: number;
@@ -87,11 +99,21 @@ interface Props {
 export function SettingsForm({ settings }: Props) {
   const t = useTranslations("settings");
   const tc = useTranslations("common");
+  const tp = useTranslations("products");
   const router = useRouter();
+  const { refetch: refetchSettings } = useSettings();
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(settings.logoUrl ?? null);
+
+  const initialLang: "en" | "fr" | "ar" =
+    settings.language === "ar" || settings.language === "fr" ? settings.language : "en";
+
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<SettingsFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,7 +128,7 @@ export function SettingsForm({ settings }: Props) {
       taxRate: parseFloat(settings.taxRate.toString()) * 100,
       taxName: settings.taxName,
       receiptFooter: settings.receiptFooter,
-      language: settings.language,
+      language: initialLang,
       loyaltyEnabled: settings.loyaltyEnabled,
       loyaltyEarnRate: parseFloat(settings.loyaltyEarnRate.toString()),
       loyaltyRedeemValue: parseFloat(settings.loyaltyRedeemValue.toString()),
@@ -124,6 +146,35 @@ export function SettingsForm({ settings }: Props) {
   const storageProvider = watch("storageProvider");
   const currencySymbol = watch("currency") || settings.currency || "$";
 
+  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) {
+        setValue("logoUrl", data.url, { shouldValidate: true, shouldDirty: true });
+        clearErrors("logoUrl");
+        setLogoPreview(data.url);
+      } else {
+        toast.error(data.error ?? tp("upload_failed"));
+      }
+    } catch {
+      toast.error(tp("upload_failed"));
+    } finally {
+      setLogoUploading(false);
+    }
+  }
+
+  function handleRemoveLogo() {
+    setValue("logoUrl", "", { shouldValidate: true, shouldDirty: true });
+    clearErrors("logoUrl");
+    setLogoPreview(null);
+  }
+
   async function onSubmit(values: SettingsFormValues) {
     const fd = new FormData();
     Object.entries(values).forEach(([k, v]) => fd.append(k, String(v ?? "")));
@@ -131,6 +182,7 @@ export function SettingsForm({ settings }: Props) {
     try {
       await updateSettings(fd);
       await setLocale(values.language);
+      await refetchSettings();
       toast.success(t("save_success"));
       router.refresh();
     } catch {
@@ -169,7 +221,60 @@ export function SettingsForm({ settings }: Props) {
       <section className="space-y-4">
         <h2 className="text-base font-semibold border-b pb-2">{t("business")}</h2>
         {field(t("business_name"), "name", { placeholder: "My Store" })}
-        {field(t("logo_url"), "logoUrl", { type: "url", placeholder: "https://…" })}
+
+        {/* Logo upload */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">{t("business_logo")}</label>
+          <div className="flex items-center gap-3">
+            {logoPreview ? (
+              <div className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoPreview}
+                  alt={t("business_logo")}
+                  className="h-16 w-16 rounded-md border bg-white object-contain p-1"
+                />
+                <button
+                  type="button"
+                  onClick={handleRemoveLogo}
+                  title={tp("remove_image")}
+                  aria-label={tp("remove_image")}
+                  className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-destructive"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-muted">
+                <ImageIcon className="h-6 w-6 text-muted-foreground" />
+              </div>
+            )}
+            <div className="flex-1 space-y-1">
+              <label
+                htmlFor="logo-upload"
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent transition-colors",
+                  logoUploading && "pointer-events-none opacity-50"
+                )}
+              >
+                <Upload className="h-4 w-4" />
+                {logoUploading ? tp("uploading") : t("upload_logo")}
+                <input
+                  id="logo-upload"
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={handleLogoUpload}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">{t("logo_receipt_hint")}</p>
+            </div>
+          </div>
+          <input type="hidden" {...register("logoUrl")} />
+          {errors.logoUrl && (
+            <p className="text-xs text-destructive">{String(errors.logoUrl.message)}</p>
+          )}
+        </div>
       </section>
 
       {/* Appearance */}
@@ -200,7 +305,7 @@ export function SettingsForm({ settings }: Props) {
         {field(t("footer_text"), "receiptFooter", { placeholder: t("footer_placeholder") })}
       </section>
 
-      {/* Language */}
+      {/* Language — restricted to en, fr, ar */}
       <section className="space-y-4">
         <h2 className="text-base font-semibold border-b pb-2">{t("language")}</h2>
         <div className="space-y-1.5">
@@ -210,19 +315,8 @@ export function SettingsForm({ settings }: Props) {
             className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <option value="en">English</option>
-            <option value="si">සිංහල (Sinhala)</option>
-            <option value="ta">தமிழ் (Tamil)</option>
-            <option value="ar">العربية (Arabic)</option>
-            <option value="zh">中文 (Chinese)</option>
-            <option value="de">Deutsch (German)</option>
-            <option value="es">Español (Spanish)</option>
             <option value="fr">Français (French)</option>
-            <option value="hi">हिन्दी (Hindi)</option>
-            <option value="id">Bahasa Indonesia</option>
-            <option value="ja">日本語 (Japanese)</option>
-            <option value="ko">한국어 (Korean)</option>
-            <option value="pt">Português (Portuguese)</option>
-            <option value="ru">Русский (Russian)</option>
+            <option value="ar">العربية (Arabic)</option>
           </select>
         </div>
       </section>
@@ -358,7 +452,7 @@ export function SettingsForm({ settings }: Props) {
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || logoUploading}
           className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center rounded-md px-6 text-sm font-medium transition-colors disabled:opacity-50"
         >
           {isSubmitting ? t("saving") : t("save")}

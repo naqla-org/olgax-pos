@@ -1,7 +1,7 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { Receipt } from "./receipt";
+import { Receipt, DEFAULT_RECEIPT_LABELS, type ReceiptLabels } from "./receipt";
 import { ReceiptModalShell } from "./receipt-modal-shell";
 import { printReceipt } from "@/lib/thermal-print";
 
@@ -36,9 +36,13 @@ interface ReceiptModalProps {
     changeDue?: number;
   };
   settings: ReceiptSettings;
+  labels?: Partial<ReceiptLabels>;
+  locale?: string;
 }
 
-export function ReceiptModal({ open, onClose, data, settings }: ReceiptModalProps) {
+export function ReceiptModal({ open, onClose, data, settings, labels: customLabels, locale }: ReceiptModalProps) {
+  const l: ReceiptLabels = { ...DEFAULT_RECEIPT_LABELS, ...customLabels };
+
   function handleBrowserPrint() {
     window.print();
   }
@@ -51,21 +55,23 @@ export function ReceiptModal({ open, onClose, data, settings }: ReceiptModalProp
     <ReceiptModalShell
       open={open}
       overlayId="receipt-print-overlay"
-      title="Receipt Preview"
+      title={l.previewTitle}
+      printLabel={l.print}
+      closeLabel={l.close}
       onPrint={handleBrowserPrint}
       onClose={onClose}
       extraActions={
         <button
           onClick={handleThermalPrint}
-          title="Thermal print (Web Serial)"
+          title={l.thermalTitle}
           className="rounded border px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 hover:bg-accent transition-colors"
         >
           <Printer className="h-3.5 w-3.5" />
-          Thermal
+          {l.thermal}
         </button>
       }
     >
-      <Receipt data={data} settings={settings} />
+      <Receipt data={data} settings={settings} labels={l} locale={locale} />
     </ReceiptModalShell>
   );
 }
