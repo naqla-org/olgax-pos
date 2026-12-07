@@ -10,6 +10,11 @@ import { cn } from "@/lib/utils";
 import { updateSettings } from "@/app/actions/settings-actions";
 import { setLocale } from "@/app/actions/locale-actions";
 import { useSettings } from "@/contexts/settings-context";
+import {
+  applyThemeColorsToDocument,
+  DEFAULT_ACCENT_COLOR,
+  DEFAULT_PRIMARY_COLOR,
+} from "@/lib/theme";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -145,6 +150,8 @@ export function SettingsForm({ settings }: Props) {
 
   const storageProvider = watch("storageProvider");
   const currencySymbol = watch("currency") || settings.currency || "$";
+  const primaryColorValue = watch("primaryColor") || DEFAULT_PRIMARY_COLOR;
+  const accentColorValue = watch("accentColor") || DEFAULT_ACCENT_COLOR;
 
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -183,6 +190,7 @@ export function SettingsForm({ settings }: Props) {
       await updateSettings(fd);
       await setLocale(values.language);
       await refetchSettings();
+      applyThemeColorsToDocument(values.primaryColor, values.accentColor);
       toast.success(t("save_success"));
       router.refresh();
     } catch {
@@ -279,10 +287,76 @@ export function SettingsForm({ settings }: Props) {
 
       {/* Appearance */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold border-b pb-2">{t("appearance")}</h2>
-        <div className="grid grid-cols-2 gap-4">
-          {field(t("primary_color"), "primaryColor", { type: "color" })}
-          {field(t("accent_color"), "accentColor", { type: "color" })}
+        <div className="flex items-center justify-between border-b pb-2">
+          <h2 className="text-base font-semibold">{t("appearance")}</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setValue("primaryColor", DEFAULT_PRIMARY_COLOR, { shouldValidate: true, shouldDirty: true });
+              setValue("accentColor", DEFAULT_ACCENT_COLOR, { shouldValidate: true, shouldDirty: true });
+              clearErrors(["primaryColor", "accentColor"]);
+            }}
+            className="text-xs text-muted-foreground hover:text-primary transition-colors"
+          >
+            {t("reset_colors")}
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">{t("primary_color")}</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label={t("primary_color")}
+                value={/^#[0-9a-fA-F]{6}$/.test(primaryColorValue) ? primaryColorValue : DEFAULT_PRIMARY_COLOR}
+                onChange={(e) => {
+                  setValue("primaryColor", e.target.value, { shouldValidate: true, shouldDirty: true });
+                  clearErrors("primaryColor");
+                }}
+                className="h-10 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+              />
+              <input
+                type="text"
+                {...register("primaryColor")}
+                placeholder="#0f2044"
+                className={cn(
+                  "border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 font-mono text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                  errors.primaryColor && "border-destructive"
+                )}
+              />
+            </div>
+            {errors.primaryColor && (
+              <p className="text-xs text-destructive">{String(errors.primaryColor.message)}</p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">{t("accent_color")}</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label={t("accent_color")}
+                value={/^#[0-9a-fA-F]{6}$/.test(accentColorValue) ? accentColorValue : DEFAULT_ACCENT_COLOR}
+                onChange={(e) => {
+                  setValue("accentColor", e.target.value, { shouldValidate: true, shouldDirty: true });
+                  clearErrors("accentColor");
+                }}
+                className="h-10 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+              />
+              <input
+                type="text"
+                {...register("accentColor")}
+                placeholder="#f5c518"
+                className={cn(
+                  "border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 font-mono text-sm uppercase outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                  errors.accentColor && "border-destructive"
+                )}
+              />
+            </div>
+            {errors.accentColor && (
+              <p className="text-xs text-destructive">{String(errors.accentColor.message)}</p>
+            )}
+          </div>
         </div>
       </section>
 

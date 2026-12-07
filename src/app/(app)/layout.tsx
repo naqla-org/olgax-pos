@@ -5,6 +5,12 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AppShell } from "@/components/layout/app-shell";
 import { SettingsProvider, DEFAULT_BUSINESS_SETTINGS } from "@/contexts/settings-context";
+import {
+  buildBrandingStylesheet,
+  computeThemeTokens,
+  DEFAULT_ACCENT_COLOR,
+  DEFAULT_PRIMARY_COLOR,
+} from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -24,37 +30,11 @@ export default async function AppLayout({
     .findUnique({ where: { id: "singleton" } })
     .catch(() => null);
 
-  // Inject branding CSS vars from business settings.
-  //
-  // IMPORTANT: --primary must NOT be injected via inline style because inline
-  // styles override CSS class rules (.dark), causing dark navy primary on dark
-  // backgrounds. Instead we use a <style> tag with :root:not(.dark) so the
-  // override only applies in light mode. Dark mode keeps its yellow primary
-  // from globals.css automatically.
-  const primary = settings?.primaryColor ?? "#0f2044";
-  const accent = settings?.accentColor ?? "#f5c518";
+  const primary = settings?.primaryColor ?? DEFAULT_PRIMARY_COLOR;
+  const accent = settings?.accentColor ?? DEFAULT_ACCENT_COLOR;
 
-  // brandingCSS injected as a <style> tag (server-rendered, no flash).
-  const brandingCSS = `
-    :root:not(.dark) {
-      --primary: ${primary};
-      --primary-foreground: oklch(0.985 0 0);
-    }
-    :root {
-      --sidebar: ${primary};
-      --sidebar-primary: ${accent};
-      --sidebar-primary-foreground: oklch(0.13 0.05 253);
-      --accent: ${accent};
-      --ring: ${accent};
-    }
-  `;
-
-  // Sidebar vars still applied inline so they apply to the specific subtree
-  // (avoids any cascade issues from the global :root override above).
-  const cssVars: React.CSSProperties = {
-    "--sidebar": primary,
-    "--sidebar-primary": accent,
-  } as React.CSSProperties;
+  const brandingCSS = buildBrandingStylesheet(primary, accent);
+  const cssVars: React.CSSProperties = {};
 
   const businessSettings = {
     name: settings?.name ?? DEFAULT_BUSINESS_SETTINGS.name,
@@ -71,7 +51,7 @@ export default async function AppLayout({
   return (
     <>
       {/* eslint-disable-next-line react/no-danger */}
-      <style dangerouslySetInnerHTML={{ __html: brandingCSS }} />
+      <style id="olgax-branding-style" dangerouslySetInnerHTML={{ __html: brandingCSS }} />
       <SettingsProvider initialSettings={businessSettings}>
         <AppShell user={session.user} cssVars={cssVars}>
           {children}

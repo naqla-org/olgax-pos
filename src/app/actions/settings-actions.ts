@@ -2,6 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
+import {
+  DEFAULT_ACCENT_COLOR,
+  DEFAULT_PRIMARY_COLOR,
+  normalizeHexColor,
+} from "@/lib/theme";
+
+function parseIntOrDefault(val: unknown, fallback: number, min = 0): number {
+  const n = typeof val === "string" && val.trim() !== "" ? Number(val) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.trunc(n));
+}
+
+function parseFloatOrDefault(val: unknown, fallback: number, min = 0): number {
+  const n = typeof val === "string" && val.trim() !== "" ? Number(val) : NaN;
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, n);
+}
 
 export async function updateSettings(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
@@ -10,28 +27,31 @@ export async function updateSettings(formData: FormData) {
     throw new Error("Invalid tax rate");
   }
 
+  const rawLanguage = (raw.language as string) || "en";
+  const language = ["en", "fr", "ar"].includes(rawLanguage) ? rawLanguage : "en";
+
   const shared = {
-    name: (raw.name as string) || "My Store",
-    logoUrl: (raw.logoUrl as string) || null,
-    primaryColor: (raw.primaryColor as string) || "#18181b",
-    accentColor: (raw.accentColor as string) || "#6366f1",
-    currency: (raw.currency as string) || "$",
-    currencyDecimals: parseInt(raw.currencyDecimals as string, 10) || 2,
+    name: ((raw.name as string) || "").trim() || "My Store",
+    logoUrl: ((raw.logoUrl as string) || "").trim() || null,
+    primaryColor: normalizeHexColor(raw.primaryColor as string, DEFAULT_PRIMARY_COLOR),
+    accentColor: normalizeHexColor(raw.accentColor as string, DEFAULT_ACCENT_COLOR),
+    currency: ((raw.currency as string) || "").trim() || "$",
+    currencyDecimals: Math.min(4, parseIntOrDefault(raw.currencyDecimals, 2, 0)),
     taxRate: taxRatePercent / 100,
-    taxName: (raw.taxName as string) || "Tax",
-    receiptFooter: (raw.receiptFooter as string) || "",
-    language: (raw.language as string) || "en",
+    taxName: ((raw.taxName as string) || "").trim() || "Tax",
+    receiptFooter: (raw.receiptFooter as string) ?? "",
+    language,
     loyaltyEnabled: raw.loyaltyEnabled === "true",
-    loyaltyEarnRate: parseFloat(raw.loyaltyEarnRate as string) || 1,
-    loyaltyRedeemValue: parseFloat(raw.loyaltyRedeemValue as string) || 100,
-    lowStockThreshold: parseInt(raw.lowStockThreshold as string, 10) || 5,
+    loyaltyEarnRate: parseFloatOrDefault(raw.loyaltyEarnRate, 1, 0),
+    loyaltyRedeemValue: parseFloatOrDefault(raw.loyaltyRedeemValue, 100, 1),
+    lowStockThreshold: parseIntOrDefault(raw.lowStockThreshold, 5, 0),
     // Storage
     storageProvider: (raw.storageProvider as string) || "local",
-    storageRegion: (raw.storageRegion as string) || null,
-    storageBucket: (raw.storageBucket as string) || null,
-    storageEndpoint: (raw.storageEndpoint as string) || null,
-    storageAccessKey: (raw.storageAccessKey as string) || null,
-    storagePublicUrl: (raw.storagePublicUrl as string) || null,
+    storageRegion: ((raw.storageRegion as string) || "").trim() || null,
+    storageBucket: ((raw.storageBucket as string) || "").trim() || null,
+    storageEndpoint: ((raw.storageEndpoint as string) || "").trim() || null,
+    storageAccessKey: ((raw.storageAccessKey as string) || "").trim() || null,
+    storagePublicUrl: ((raw.storagePublicUrl as string) || "").trim() || null,
   };
 
   // storageSecretKey is never sent back to the client, so only update it when
@@ -47,6 +67,8 @@ export async function updateSettings(formData: FormData) {
     update: updatePayload,
   });
 
+  revalidatePath("/", "layout");
   revalidatePath("/settings");
   revalidatePath("/pos");
+  revalidatePath("/reports");
 }
