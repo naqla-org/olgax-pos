@@ -22,15 +22,15 @@ export function isLoopbackHost(hostHeader: string | null | undefined): boolean {
   );
 }
 
-function isPrivateLanIpv4(ip: string): boolean {
+function isPublicOrHostLanIpv4(ip: string): boolean {
   const parts = ip.split(".").map(Number);
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
     return false;
   }
   const [a, b] = parts;
-  if (a === 10) return true;
+  // Prefer actual shop Wi-Fi/LAN subnets (192.168.x.x, 10.x.x.x); exclude 172.16-31.x.x Docker internal bridges
   if (a === 192 && b === 168) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 10) return true;
   return false;
 }
 
@@ -68,26 +68,17 @@ export function detectLanUrls(requestHost?: string | null, defaultPort = 3000): 
     addCandidate(`http://${requestHost}`);
   }
 
-  // Fallback: inspect OS network interfaces
-  const interfaces = os.networkInterfaces();
-  const preferred: string[] = [];
-  const secondary: string[] = [];
-
-  for (const entries of Object.values(interfaces)) {
-    for (const iface of entries ?? []) {
-      if (iface.family !== "IPv4" || iface.internal) continue;
-      if (!isPrivateLanIpv4(iface.address)) continue;
-      const url = `http://${iface.address}:${defaultPort}`;
-      if (iface.address.startsWith("192.168.") || iface.address.startsWith("10.")) {
-        preferred.push(url);
-      } else {
-        secondary.push(url);
+  // Fallback: only inspect OS network interfaces if no HOST_LAN_IP / LAN host was already found
+  if (candidates.length === 0) {
+    const interfaces = os.networkInterfaces();
+    for (const entries of Object.values(interfaces)) {
+      for (const iface of entries ?? []) {
+        if (iface.family !== "IPv4" || iface.internal) continue;
+        if (!isPublicOrHostLanIpv4(iface.address)) continue;
+        addCandidate(`http://${iface.address}:${defaultPort}`);
       }
     }
   }
-
-  preferred.forEach(addCandidate);
-  secondary.forEach(addCandidate);
 
   const detectedUrl = candidates[0] ?? `http://localhost:${defaultPort}`;
   return { detectedUrl, candidates };

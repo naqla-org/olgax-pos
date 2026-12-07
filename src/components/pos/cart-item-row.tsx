@@ -127,27 +127,40 @@ export function CartItemRow({
       className="relative overflow-hidden rounded-lg border bg-card select-none touch-pan-y"
       data-cart-item={item.productId}
     >
-      {/* Revealed background actions during swipe */}
+      {/* Revealed background actions during swipe (dir="ltr" keeps physical left/right pinned identically in LTR & RTL) */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 flex items-center justify-between px-4 transition-opacity ${
+        dir="ltr"
+        className={`pointer-events-none absolute inset-0 transition-opacity ${
           dragX === 0 ? "opacity-0" : "opacity-100"
+        } ${
+          dragX < -10
+            ? "bg-destructive/15"
+            : dragX > 10
+              ? "bg-primary/15"
+              : ""
         }`}
       >
-        <div
-          className={`flex items-center gap-1.5 text-xs font-semibold ${
-            dragX >= SWIPE_THRESHOLD ? "text-primary scale-110" : "text-primary/70"
-          } transition-transform`}
-        >
-          <MessageSquarePlus className="h-4 w-4" />
-        </div>
-        <div
-          className={`flex items-center gap-1.5 text-xs font-semibold ${
-            dragX <= -SWIPE_THRESHOLD ? "text-destructive scale-110" : "text-destructive/70"
-          } transition-transform`}
-        >
-          <Trash2 className="h-4 w-4" />
-        </div>
+        {/* Uncovered on Left edge when swiping Right (dx > 0) -> Note/Comment */}
+        {dragX > 0 && (
+          <div
+            className={`absolute left-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-xs font-semibold ${
+              dragX >= SWIPE_THRESHOLD ? "text-primary scale-110" : "text-primary/70"
+            } transition-transform`}
+          >
+            <MessageSquarePlus className="h-4 w-4" />
+          </div>
+        )}
+        {/* Uncovered on Right edge when swiping Left (dx < 0) -> Remove/Void */}
+        {dragX < 0 && (
+          <div
+            className={`absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1.5 text-xs font-semibold ${
+              dragX <= -SWIPE_THRESHOLD ? "text-destructive scale-110" : "text-destructive/70"
+            } transition-transform`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </div>
+        )}
       </div>
 
       {/* Main row */}
