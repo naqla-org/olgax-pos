@@ -496,7 +496,19 @@
     "wifi_open_link": "Open URL",
     "wifi_save_hint": "Click Save Settings below to apply Wi-Fi access changes.",
     "wifi_access_blocked_title": "Shop Wi-Fi Access is Disabled",
-    "wifi_access_blocked_desc": "An administrator must enable Shop Wi-Fi Access in Settings before workers can connect over the local network."
+    "wifi_access_blocked_desc": "An administrator must enable Shop Wi-Fi Access in Settings before workers can connect over the local network.",
+    "wifi_firewall_guide_title": "Windows Firewall Setup Guide (Required once for LAN phones)",
+    "wifi_firewall_guide_desc": "Windows blocks incoming phone connections on port {port} by default, and Docker cannot change the host firewall automatically. Run this command once on the shop PC:",
+    "wifi_firewall_step_1": "Open Start, search for PowerShell, right-click it, and choose Run as administrator.",
+    "wifi_firewall_step_2": "Copy and run the PowerShell command below to open port on your shop Wi-Fi:",
+    "wifi_firewall_step_3": "Click Save Settings below, verify both the PC and phones are on the same Wi-Fi (with AP/client isolation off), then test and scan the QR code.",
+    "wifi_copy_command": "Copy Command",
+    "wifi_firewall_cmd_alt": "Or use Command Prompt (netsh) as Administrator",
+    "wifi_test_btn": "Test LAN Access",
+    "wifi_testing": "Testing...",
+    "wifi_test_ok": "LAN endpoint responded at {url}. Scan the QR code from a phone on the same Wi-Fi to confirm.",
+    "wifi_test_not_saved": "Save Settings first so Wi-Fi access is active before testing.",
+    "wifi_test_failed": "Could not reach {url}. Confirm settings are saved and the firewall rule was added."
   },
   "common": {
     "save": "Save",

@@ -496,7 +496,19 @@
     "wifi_open_link": "Ouvrir le lien",
     "wifi_save_hint": "Cliquez sur Enregistrer ci-dessous pour appliquer l'accès Wi-Fi.",
     "wifi_access_blocked_title": "Accès Wi-Fi du magasin désactivé",
-    "wifi_access_blocked_desc": "Un administrateur doit activer l'accès Wi-Fi du magasin dans les paramètres avant la connexion sur le réseau local."
+    "wifi_access_blocked_desc": "Un administrateur doit activer l'accès Wi-Fi du magasin dans les paramètres avant la connexion sur le réseau local.",
+    "wifi_firewall_guide_title": "Guide du pare-feu Windows (requis une fois pour les téléphones)",
+    "wifi_firewall_guide_desc": "Windows bloque par défaut les connexions entrantes sur le port {port}, et Docker ne peut pas modifier le pare-feu automatiquement. Exécutez cette commande une fois sur le PC :",
+    "wifi_firewall_step_1": "Ouvrez Démarrer, recherchez PowerShell, faites un clic droit et choisissez Exécuter en tant qu'administrateur.",
+    "wifi_firewall_step_2": "Copiez et exécutez la commande PowerShell ci-dessous pour ouvrir le port sur le Wi-Fi du magasin :",
+    "wifi_firewall_step_3": "Cliquez sur Enregistrer ci-dessous, vérifiez que le PC et les téléphones sont sur le même Wi-Fi, puis testez et scannez le QR code.",
+    "wifi_copy_command": "Copier la commande",
+    "wifi_firewall_cmd_alt": "Ou utiliser l'invite de commandes (netsh) en administrateur",
+    "wifi_test_btn": "Tester l'accès réseau",
+    "wifi_testing": "Test en cours...",
+    "wifi_test_ok": "Le point d'accès {url} répond correctement. Scannez le QR code depuis un téléphone sur le même Wi-Fi.",
+    "wifi_test_not_saved": "Enregistrez d'abord les paramètres pour activer l'accès Wi-Fi avant le test.",
+    "wifi_test_failed": "Impossible de joindre {url}. Vérifiez l'enregistrement et la règle du pare-feu."
   },
   "common": {
     "save": "Enregistrer",

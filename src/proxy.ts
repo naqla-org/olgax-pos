@@ -33,8 +33,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Auth routes must always be accessible (Better Auth sign-in/out/session)
-  if (pathname.startsWith("/api/auth")) {
+  // Auth & health ping routes must always be accessible (Better Auth + LAN/offline ping)
+  if (pathname.startsWith("/api/auth") || pathname === "/api/ping") {
     return NextResponse.next();
   }
 

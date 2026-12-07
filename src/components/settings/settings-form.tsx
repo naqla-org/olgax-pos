@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
-import { Upload, Image as ImageIcon, X, Wifi, Copy, Check, ExternalLink } from "lucide-react";
+import { Upload, Image as ImageIcon, X, Wifi, Copy, Check, ExternalLink, ShieldAlert, Terminal, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
 import { updateSettings } from "@/app/actions/settings-actions";
@@ -120,6 +120,11 @@ export function SettingsForm({ settings }: Props) {
   const [wifiCandidates, setWifiCandidates] = useState<string[]>([]);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedWifiUrl, setCopiedWifiUrl] = useState(false);
+  const [copiedFirewallCmd, setCopiedFirewallCmd] = useState(false);
+  const [wifiTestStatus, setWifiTestStatus] = useState<{
+    state: "idle" | "testing" | "ok" | "warn" | "error";
+    message?: string;
+  }>({ state: "idle" });
 
   const initialLang: "en" | "fr" | "ar" =
     settings.language === "ar" || settings.language === "fr" ? settings.language : "en";
@@ -606,6 +611,140 @@ export function SettingsForm({ settings }: Props) {
             </div>
           </div>
         )}
+
+        {wifiAccessEnabled && effectiveWifiUrl && (() => {
+          let wifiPort = "3000";
+          try {
+            const parsed = new URL(effectiveWifiUrl);
+            wifiPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+          } catch {
+            wifiPort = "3000";
+          }
+          const firewallPsCommand = `New-NetFirewallRule -DisplayName "Naqla POS (Wi-Fi LAN ${wifiPort})" -Direction Inbound -Protocol TCP -LocalPort ${wifiPort} -Profile Private,Public -Action Allow`;
+          const firewallNetshCommand = `netsh advfirewall firewall add rule name="Naqla POS (Wi-Fi LAN ${wifiPort})" dir=in action=allow protocol=TCP localport=${wifiPort} profile=private,public`;
+
+          async function handleTestWifiConnection() {
+            setWifiTestStatus({ state: "testing" });
+            try {
+              const infoRes = await fetch("/api/network/info", { cache: "no-store" });
+              const info = infoRes.ok ? await infoRes.json() : null;
+              if (!info?.wifiAccessEnabled) {
+                setWifiTestStatus({
+                  state: "warn",
+                  message: t("wifi_test_not_saved"),
+                });
+                return;
+              }
+              const ctrl = new AbortController();
+              const timer = setTimeout(() => ctrl.abort(), 4500);
+              const pingRes = await fetch(`${effectiveWifiUrl}/api/ping`, {
+                mode: "cors",
+                cache: "no-store",
+                signal: ctrl.signal,
+              });
+              clearTimeout(timer);
+              const pingJson = pingRes.ok ? await pingRes.json().catch(() => null) : null;
+              if (pingRes.ok && pingJson?.ok) {
+                setWifiTestStatus({
+                  state: "ok",
+                  message: t("wifi_test_ok", { url: effectiveWifiUrl }),
+                });
+              } else {
+                setWifiTestStatus({
+                  state: "error",
+                  message: t("wifi_test_failed", { url: effectiveWifiUrl }),
+                });
+              }
+            } catch {
+              setWifiTestStatus({
+                state: "error",
+                message: t("wifi_test_failed", { url: effectiveWifiUrl }),
+              });
+            }
+          }
+
+          return (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20 p-4 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <ShieldAlert className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-amber-950 dark:text-amber-200">
+                    {t("wifi_firewall_guide_title")}
+                  </h3>
+                  <p className="text-xs text-amber-900/80 dark:text-amber-300/90 leading-relaxed">
+                    {t("wifi_firewall_guide_desc", { port: wifiPort })}
+                  </p>
+                </div>
+              </div>
+
+              <ol className="list-decimal list-inside space-y-2 text-xs text-amber-950 dark:text-amber-100">
+                <li>{t("wifi_firewall_step_1")}</li>
+                <li>{t("wifi_firewall_step_2")}</li>
+              </ol>
+
+              <div className="rounded-lg border border-slate-700 bg-slate-950 text-slate-100 p-3 space-y-2" dir="ltr">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <Terminal className="h-3.5 w-3.5" />
+                    PowerShell (Administrator)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(firewallPsCommand);
+                      setCopiedFirewallCmd(true);
+                      setTimeout(() => setCopiedFirewallCmd(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-100 transition-colors"
+                  >
+                    {copiedFirewallCmd ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                    {copiedFirewallCmd ? t("wifi_copied") : t("wifi_copy_command")}
+                  </button>
+                </div>
+                <pre className="text-xs font-mono text-emerald-300 whitespace-pre-wrap break-all select-all">
+                  {firewallPsCommand}
+                </pre>
+                <details className="text-[11px] text-slate-400">
+                  <summary className="cursor-pointer hover:text-slate-200">
+                    {t("wifi_firewall_cmd_alt")}
+                  </summary>
+                  <pre className="mt-1.5 text-[11px] font-mono text-slate-300 whitespace-pre-wrap break-all select-all">
+                    {firewallNetshCommand}
+                  </pre>
+                </details>
+              </div>
+
+              <p className="text-xs text-amber-900/90 dark:text-amber-300/90">
+                3. {t("wifi_firewall_step_3")}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleTestWifiConnection}
+                  disabled={wifiTestStatus.state === "testing"}
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-accent transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${wifiTestStatus.state === "testing" ? "animate-spin" : ""}`} />
+                  {wifiTestStatus.state === "testing" ? t("wifi_testing") : t("wifi_test_btn")}
+                </button>
+
+                {wifiTestStatus.state === "ok" && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    {wifiTestStatus.message}
+                  </span>
+                )}
+                {(wifiTestStatus.state === "warn" || wifiTestStatus.state === "error") && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {wifiTestStatus.message}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Image Storage */}
